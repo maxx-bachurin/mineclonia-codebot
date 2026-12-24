@@ -1,0 +1,588 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -710,10 +710,15 @@
+ 	endif()
+ 
+ 	list(SORT client_SRCS)
++	set(CODEBOT_WORKER_WIN_SOURCE "")
++	if(WIN32 AND USE_LUAJIT)
++		set(CODEBOT_WORKER_WIN_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/codebot_worker_win.cpp")
++	endif()
+ 	target_sources(${PROJECT_NAME} PRIVATE
+ 		$<TARGET_OBJECTS:EngineCommon>
+ 		${client_SRCS}
+ 		${extra_windows_SRCS}
++		${CODEBOT_WORKER_WIN_SOURCE}
+ 	)
+ 
+ 	target_link_libraries(
+--- /dev/null
++++ b/src/codebot_worker_win.cpp
+@@ -0,0 +1,567 @@
++// SPDX-License-Identifier: LGPL-2.1-or-later
++// Experimental Windows x64 bridge for the in-process Codebot worker.
++// Only narrow, versioned C functions are exported to the trusted mod LuaJIT FFI.
++
++#ifdef _WIN32
++
++#ifndef WIN32_LEAN_AND_MEAN
++#define WIN32_LEAN_AND_MEAN
++#endif
++#include <windows.h>
++#include <process.h>
++
++#include <algorithm>
++#include <chrono>
++#include <condition_variable>
++#include <cstdint>
++#include <cstring>
++#include <memory>
++#include <mutex>
++#include <string>
++#include <string_view>
++#include <thread>
++#include <unordered_map>
++#include <vector>
++
++extern "C" {
++#include <lua.h>
++#include <lauxlib.h>
++#include <lualib.h>
++}
++
++#include "porting.h"
++#include "util/base64.h"
++#include "util/hashing.h"
++#include <zlib.h>
++
++#define CB_EXPORT extern "C" __declspec(dllexport)
++
++namespace {
++
++constexpr uint32_t ABI_VERSION = 0x00010000u;
++constexpr uint64_t MAX_SCRIPT_BYTES = 4u * 1024u * 1024u;
++constexpr uint64_t MAX_CODEC_INPUT = 16u * 1024u * 1024u;
++constexpr uint32_t MAX_CHANNEL_CAPACITY = 1024u * 1024u;
++constexpr uint32_t MAX_WAIT_MS = 1000u;
++constexpr uint32_t MAX_JOIN_MS = 10000u;
++constexpr const char *WORKER_ENTRY_KEY = "__codebot_worker_win_entry";
++
++struct Channel {
++	size_t capacity = 0;
++	size_t head = 0;
++	size_t size = 0;
++	bool write_closed = false;
++	std::vector<uint8_t> buffer;
++};
++
++std::mutex g_channel_mutex;
++std::condition_variable g_channel_cv;
++std::unordered_map<uint32_t, std::unique_ptr<Channel>> g_channels;
++uint32_t g_next_channel = 1;
++
++std::mutex g_thread_mutex;
++std::unordered_map<uint64_t, HANDLE> g_threads;
++uint64_t g_next_thread = 1;
++
++bool channel_ready(const Channel &ch)
++{
++	return ch.size > 0 || ch.write_closed;
++}
++
++bool utf8_to_wide(const char *path, std::wstring &out)
++{
++	if (!path || !*path)
++		return false;
++	int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, nullptr, 0);
++	if (n <= 0)
++		return false;
++	std::vector<wchar_t> buf(static_cast<size_t>(n));
++	if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, buf.data(), n) != n)
++		return false;
++	out.assign(buf.data(), static_cast<size_t>(n - 1));
++	std::replace(out.begin(), out.end(), L'/', L'\\');
++	return true;
++}
++
++bool read_bounded_file(const char *path, std::string &out)
++{
++	std::wstring wide;
++	if (!utf8_to_wide(path, wide))
++		return false;
++	HANDLE h = CreateFileW(wide.c_str(), GENERIC_READ,
++			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
++			nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
++	if (h == INVALID_HANDLE_VALUE)
++		return false;
++	struct HandleCloser {
++		HANDLE h;
++		~HandleCloser() { CloseHandle(h); }
++	} closer{h};
++	LARGE_INTEGER size;
++	if (!GetFileSizeEx(h, &size) || size.QuadPart < 0
++			|| static_cast<uint64_t>(size.QuadPart) > MAX_SCRIPT_BYTES)
++		return false;
++	out.resize(static_cast<size_t>(size.QuadPart));
++	size_t done = 0;
++	while (done < out.size()) {
++		DWORD chunk = static_cast<DWORD>(std::min<size_t>(out.size() - done, 1024u * 1024u));
++		DWORD got = 0;
++		if (!ReadFile(h, out.data() + done, chunk, &got, nullptr) || got == 0)
++			return false;
++		done += got;
++	}
++	return true;
++}
++
++unsigned __stdcall worker_thread_main(void *raw)
++{
++	auto *state = static_cast<lua_State*>(raw);
++	try {
++		lua_getfield(state, LUA_REGISTRYINDEX, WORKER_ENTRY_KEY);
++		if (lua_type(state, -1) == LUA_TFUNCTION) {
++			if (lua_pcall(state, 0, 0, 0) != 0)
++				lua_pop(state, 1);
++		} else {
++			lua_pop(state, 1);
++		}
++		lua_pushnil(state);
++		lua_setfield(state, LUA_REGISTRYINDEX, WORKER_ENTRY_KEY);
++	} catch (...) {
++		// The worker entry handles its own Lua errors; never throw out of a thread start.
++	}
++	return 0;
++}
++
++} // namespace
++
++CB_EXPORT uint32_t codebot_worker_win_v1_abi(void)
++{
++	return ABI_VERSION;
++}
++
++CB_EXPORT void *codebot_worker_win_v1_lua_newstate(void)
++{
++	try {
++		return luaL_newstate();
++	} catch (...) {
++		return nullptr;
++	}
++}
++
++CB_EXPORT void codebot_worker_win_v1_lua_openlibs(void *L)
++{
++	try {
++		if (L)
++			luaL_openlibs(static_cast<lua_State*>(L));
++	} catch (...) {}
++}
++
++CB_EXPORT int32_t codebot_worker_win_v1_lua_loadfile(void *L, const char *utf8_path)
++{
++	if (!L || !utf8_path)
++		return LUA_ERRFILE;
++	try {
++		auto *state = static_cast<lua_State*>(L);
++		std::string data;
++		if (!read_bounded_file(utf8_path, data)) {
++			lua_pushstring(state, "cannot read worker script");
++			return LUA_ERRFILE;
++		}
++		std::string name = "@";
++		name += utf8_path;
++		return luaL_loadbuffer(state, data.data(), data.size(), name.c_str());
++	} catch (...) {
++		return LUA_ERRFILE;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_win_v1_lua_checkstack(void *L, int32_t extra)
++{
++	if (!L || extra < 0 || extra > 100000)
++		return 0;
++	try {
++		return lua_checkstack(static_cast<lua_State*>(L), extra) ? 1 : 0;
++	} catch (...) {
++		return 0;
++	}
++}
++
++CB_EXPORT void codebot_worker_win_v1_lua_pushlstring(void *L, const uint8_t *data, uint64_t len)
++{
++	if (!L || (len > 0 && !data) || len > static_cast<uint64_t>(SIZE_MAX))
++		return;
++	try {
++		lua_pushlstring(static_cast<lua_State*>(L),
++				reinterpret_cast<const char*>(data), static_cast<size_t>(len));
++	} catch (...) {}
++}
++
++CB_EXPORT int32_t codebot_worker_win_v1_lua_pcall(void *L, int32_t nargs, int32_t nresults, int32_t errfunc)
++{
++	if (!L || nargs < 0 || nresults < 0)
++		return LUA_ERRRUN;
++	try {
++		return lua_pcall(static_cast<lua_State*>(L), nargs, nresults, errfunc);
++	} catch (...) {
++		return LUA_ERRRUN;
++	}
++}
++
++CB_EXPORT const uint8_t *codebot_worker_win_v1_lua_tolstring(void *L, int32_t idx, uint64_t *out_len)
++{
++	if (out_len)
++		*out_len = 0;
++	if (!L || !out_len)
++		return nullptr;
++	try {
++		size_t len = 0;
++		const char *ptr = lua_tolstring(static_cast<lua_State*>(L), idx, &len);
++		if (!ptr)
++			return nullptr;
++		*out_len = static_cast<uint64_t>(len);
++		return reinterpret_cast<const uint8_t*>(ptr);
++	} catch (...) {
++		return nullptr;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_win_v1_lua_store_function(void *L)
++{
++	if (!L)
++		return -1;
++	try {
++		auto *state = static_cast<lua_State*>(L);
++		if (lua_type(state, -1) != LUA_TFUNCTION) {
++			lua_pop(state, 1);
++			return -1;
++		}
++		lua_setfield(state, LUA_REGISTRYINDEX, WORKER_ENTRY_KEY);
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT void codebot_worker_win_v1_lua_close(void *L)
++{
++	if (!L)
++		return;
++	try {
++		lua_close(static_cast<lua_State*>(L));
++	} catch (...) {}
++}
++
++CB_EXPORT int32_t codebot_worker_win_v1_channel_create(uint32_t capacity, uint32_t *out_id)
++{
++	if (!out_id || capacity == 0 || capacity > MAX_CHANNEL_CAPACITY)
++		return -1;
++	try {
++		auto ch = std::make_unique<Channel>();
++		ch->capacity = capacity;
++		ch->buffer.resize(capacity);
++		std::lock_guard<std::mutex> lock(g_channel_mutex);
++		uint32_t id = g_next_channel++;
++		if (id == 0) id = g_next_channel++;
++		g_channels.emplace(id, std::move(ch));
++		*out_id = id;
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_win_v1_channel_write(uint32_t id, const uint8_t *src,
++		uint64_t len, uint64_t *out_written)
++{
++	if (!out_written || (len > 0 && !src))
++		return -1;
++	*out_written = 0;
++	try {
++		std::lock_guard<std::mutex> lock(g_channel_mutex);
++		auto it = g_channels.find(id);
++		if (it == g_channels.end())
++			return -1;
++		Channel &ch = *it->second;
++		if (ch.write_closed)
++			return -1;
++		size_t free_space = ch.capacity - ch.size;
++		size_t n = static_cast<size_t>(std::min<uint64_t>(len, free_space));
++		if (n > 0) {
++			size_t tail = (ch.head + ch.size) % ch.capacity;
++			size_t first = std::min(n, ch.capacity - tail);
++			std::memcpy(ch.buffer.data() + tail, src, first);
++			if (n > first)
++				std::memcpy(ch.buffer.data(), src + first, n - first);
++			ch.size += n;
++			g_channel_cv.notify_all();
++		}
++		*out_written = static_cast<uint64_t>(n);
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_win_v1_channel_read(uint32_t id, uint8_t *dst,
++		uint64_t cap, uint64_t *out_read)
++{
++	if (!out_read || cap == 0 || !dst)
++		return -1;
++	*out_read = 0;
++	try {
++		std::lock_guard<std::mutex> lock(g_channel_mutex);
++		auto it = g_channels.find(id);
++		if (it == g_channels.end())
++			return -1;
++		Channel &ch = *it->second;
++		if (ch.size == 0)
++			return ch.write_closed ? 2 : 0;
++		size_t n = static_cast<size_t>(std::min<uint64_t>(cap, ch.size));
++		size_t first = std::min(n, ch.capacity - ch.head);
++		std::memcpy(dst, ch.buffer.data() + ch.head, first);
++		if (n > first)
++			std::memcpy(dst + first, ch.buffer.data(), n - first);
++		ch.head = (ch.head + n) % ch.capacity;
++		ch.size -= n;
++		*out_read = static_cast<uint64_t>(n);
++		g_channel_cv.notify_all();
++		return 1;
++	} catch (...) {
++		return -1;
++	}
++}
++
++CB_EXPORT void codebot_worker_win_v1_channel_close_write(uint32_t id)
++{
++	try {
++		std::lock_guard<std::mutex> lock(g_channel_mutex);
++		auto it = g_channels.find(id);
++		if (it != g_channels.end()) {
++			it->second->write_closed = true;
++			g_channel_cv.notify_all();
++		}
++	} catch (...) {}
++}
++
++CB_EXPORT void codebot_worker_win_v1_channel_destroy(uint32_t id)
++{
++	try {
++		std::lock_guard<std::mutex> lock(g_channel_mutex);
++		g_channels.erase(id);
++		g_channel_cv.notify_all();
++	} catch (...) {}
++}
++
++CB_EXPORT int32_t codebot_worker_win_v1_wait(uint32_t data_id, uint32_t ctrl_id,
++		uint32_t timeout_ms)
++{
++	if (data_id == 0 || ctrl_id == 0)
++		return -1;
++	uint32_t limited = std::min(timeout_ms, MAX_WAIT_MS);
++	try {
++		std::unique_lock<std::mutex> lock(g_channel_mutex);
++		auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(limited);
++		for (;;) {
++			auto di = g_channels.find(data_id);
++			auto ci = g_channels.find(ctrl_id);
++			if (di == g_channels.end() || ci == g_channels.end())
++				return -1;
++			int32_t mask = 0;
++			if (channel_ready(*di->second)) mask |= 1;
++			if (channel_ready(*ci->second)) mask |= 2;
++			if (mask != 0 || limited == 0)
++				return mask;
++			if (std::chrono::steady_clock::now() >= deadline)
++				return 0;
++			g_channel_cv.wait_until(lock, deadline);
++		}
++	} catch (...) {
++		return -1;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_win_v1_thread_start(void *L, uint64_t *out_id)
++{
++	if (!L || !out_id)
++		return -1;
++	try {
++		auto *state = static_cast<lua_State*>(L);
++		lua_getfield(state, LUA_REGISTRYINDEX, WORKER_ENTRY_KEY);
++		bool has_entry = lua_type(state, -1) == LUA_TFUNCTION;
++		lua_pop(state, 1);
++		if (!has_entry)
++			return -1;
++		// Reserve the map entry before starting the thread. If allocation fails,
++		// the caller still owns L and no thread exists yet. After _beginthreadex
++		// succeeds only non-throwing assignments happen.
++		std::lock_guard<std::mutex> lock(g_thread_mutex);
++		uint64_t id = g_next_thread++;
++		if (id == 0) id = g_next_thread++;
++		auto inserted = g_threads.emplace(id, static_cast<HANDLE>(nullptr));
++		if (!inserted.second)
++			return -2;
++		uintptr_t raw = _beginthreadex(nullptr, 0, worker_thread_main, state, 0, nullptr);
++		if (!raw) {
++			g_threads.erase(inserted.first);
++			return -2;
++		}
++		inserted.first->second = reinterpret_cast<HANDLE>(raw);
++		*out_id = id;
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_win_v1_thread_join(uint64_t id, uint32_t timeout_ms)
++{
++	if (id == 0)
++		return -1;
++	uint32_t limited = std::min(timeout_ms, MAX_JOIN_MS);
++	try {
++		HANDLE handle = nullptr;
++		{
++			std::lock_guard<std::mutex> lock(g_thread_mutex);
++			auto it = g_threads.find(id);
++			if (it == g_threads.end())
++				return -1;
++			handle = it->second;
++		}
++		DWORD wait = WaitForSingleObject(handle, limited);
++		if (wait == WAIT_TIMEOUT)
++			return 1;
++		if (wait != WAIT_OBJECT_0)
++			return -2;
++		std::lock_guard<std::mutex> lock(g_thread_mutex);
++		auto it = g_threads.find(id);
++		if (it == g_threads.end())
++			return -1;
++		CloseHandle(it->second);
++		g_threads.erase(it);
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT uint64_t codebot_worker_win_v1_monotonic_us(void)
++{
++	try {
++		return static_cast<uint64_t>(porting::getTimeUs());
++	} catch (...) {
++		return 0;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_win_v1_sha1(const uint8_t *data, uint64_t len, uint8_t *out20)
++{
++	if (!out20 || (len > 0 && !data) || len > MAX_CODEC_INPUT)
++		return -1;
++	try {
++		std::string digest = hashing::sha1(std::string_view(
++				reinterpret_cast<const char*>(data), static_cast<size_t>(len)));
++		if (digest.size() != 20)
++			return -2;
++		std::memcpy(out20, digest.data(), 20);
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_win_v1_base64_encode(const uint8_t *src, uint64_t len,
++		uint8_t *dst, uint64_t cap, uint64_t *out_len)
++{
++	if (out_len) *out_len = 0;
++	if (!out_len || (len > 0 && !src) || len > MAX_CODEC_INPUT || (cap > 0 && !dst))
++		return -1;
++	try {
++		std::string encoded = base64_encode(std::string_view(
++				reinterpret_cast<const char*>(src), static_cast<size_t>(len)));
++		while (encoded.size() % 4 != 0)
++			encoded.push_back('=');
++		if (encoded.size() > cap)
++			return 1;
++		if (!encoded.empty())
++			std::memcpy(dst, encoded.data(), encoded.size());
++		*out_len = static_cast<uint64_t>(encoded.size());
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_win_v1_base64_decode(const uint8_t *src, uint64_t len,
++		uint8_t *dst, uint64_t cap, uint64_t *out_len)
++{
++	if (out_len) *out_len = 0;
++	if (!out_len || (len > 0 && !src) || len > MAX_CODEC_INPUT || (cap > 0 && !dst))
++		return -1;
++	try {
++		std::string_view input(reinterpret_cast<const char*>(src), static_cast<size_t>(len));
++		if (!base64_is_valid(input))
++			return -2;
++		std::string decoded = base64_decode(input);
++		if (decoded.size() > cap)
++			return 1;
++		if (!decoded.empty())
++			std::memcpy(dst, decoded.data(), decoded.size());
++		*out_len = static_cast<uint64_t>(decoded.size());
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT uint64_t codebot_worker_win_v1_compress_bound(uint64_t len)
++{
++	if (len > MAX_CODEC_INPUT)
++		return 0;
++	try {
++		return static_cast<uint64_t>(compressBound(static_cast<uLong>(len)));
++	} catch (...) {
++		return 0;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_win_v1_compress(const uint8_t *src, uint64_t src_len,
++		uint8_t *dst, uint64_t dst_cap, uint64_t *out_len)
++{
++	if (out_len) *out_len = 0;
++	if (!out_len || (src_len > 0 && !src) || src_len > MAX_CODEC_INPUT
++			|| dst_cap == 0 || !dst || dst_cap > 0xffffffffULL)
++		return -1;
++	try {
++		uLongf dest_len = static_cast<uLongf>(dst_cap);
++		int rc = compress2(dst, &dest_len, src, static_cast<uLong>(src_len), 6);
++		if (rc == Z_OK) {
++			*out_len = static_cast<uint64_t>(dest_len);
++			return 0;
++		}
++		return rc == Z_BUF_ERROR ? 1 : -2;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_win_v1_uncompress(const uint8_t *src, uint64_t src_len,
++		uint8_t *dst, uint64_t dst_cap, uint64_t *out_len)
++{
++	if (out_len) *out_len = 0;
++	if (!out_len || (src_len > 0 && !src) || src_len > MAX_CODEC_INPUT
++			|| dst_cap == 0 || !dst || dst_cap > 0xffffffffULL)
++		return -1;
++	try {
++		uLongf dest_len = static_cast<uLongf>(dst_cap);
++		int rc = uncompress(dst, &dest_len, src, static_cast<uLong>(src_len));
++		if (rc == Z_OK) {
++			*out_len = static_cast<uint64_t>(dest_len);
++			return 0;
++		}
++		return rc == Z_BUF_ERROR ? 1 : -2;
++	} catch (...) {
++		return -2;
++	}
++}
++
++#endif // _WIN32

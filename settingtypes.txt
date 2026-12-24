@@ -1,0 +1,8 @@
+codebot_max_agents (Agents per player) int 4 0 1000
+codebot_max_stored (Stored agent records per player) int 16 0 1000
+codebot_run_offline (Run agent programs while the owner is offline) bool false
+codebot_attack_players (Allow agents to attack players) bool true
+codebot_offline_guard (Guard while the owner is offline; only has effect together with codebot_run_offline) bool false
+codebot_editor_url (Address of the web editor page) string
+codebot_local_port (Local web server port for the direct connection; 0 turns it off) int 18322 0 65535
+codebot_local_share (Who may reach the local web server; off is this computer only) enum off off,tailscale,network

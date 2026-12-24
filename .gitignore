@@ -1,0 +1,16 @@
+*~
+*.swp
+*.zip
+/debug.txt
+/.env
+/.env.*
+/*.log
+/minetest.conf
+/worlds/
+/cache/
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc

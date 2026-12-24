@@ -1,0 +1,408 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests of added translation packs (spec 7.14)</title>
+<style>iframe{width:1200px;height:760px;border:0}</style>
+<script>
+"use strict";
+let passed = 0; const failures = [];
+const same = (a, b) => { if (a === b) return true; if (typeof a !== "object" || typeof b !== "object" || !a || !b || Array.isArray(a) !== Array.isArray(b)) return false; const k = Object.keys(a); return k.length === Object.keys(b).length && k.every(x => Object.prototype.hasOwnProperty.call(b, x) && same(a[x], b[x])); };
+const fail = m => { throw new Error(m); };
+const eq = (a, b, what) => { if (!same(a, b)) fail(`${what || "value"}: got ${(JSON.stringify(a) || String(a)).slice(0, 400)}, want ${(JSON.stringify(b) || String(b)).slice(0, 400)}`); };
+const ok = (v, what) => { if (!v) fail(what || "expected true"); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const until = async (fn, what) => { for (let i = 0; i < 120; i++) { if (await fn()) return; await sleep(50); } fail("never happened: " + what); };
+let frame, w, errors, V;
+async function open(hash = "", keep = false, at = [1200, 760], prepare = null) {
+	if (!keep) { localStorage.clear(); sessionStorage.clear(); }
+	if (frame) { frame.remove(); await sleep(20); }
+	frame = document.createElement("iframe"); errors = [];
+	frame.style.width = at[0] + "px"; frame.style.height = at[1] + "px";
+	window.prepareFrame = prepare; const loaded = new Promise(r => { frame.onload = r; });
+	frame.src = "/web/index.html" + (hash ? "?" + Math.random() : "") + hash; document.body.append(frame); await loaded;
+	w = frame.contentWindow; w.addEventListener("error", e => errors.push(e.message)); w.addEventListener("unhandledrejection", e => errors.push(String(e.reason)));
+	ok(w.codebot, "window.codebot is missing"); await w.codebot.ready; return w;
+}
+const $ = s => w.document.querySelector(s) || fail("no element " + s);
+const shown = e => !!e && e.getClientRects().length > 0;
+const text = s => $(s).textContent.trim();
+const message = () => text("#message");
+const node = (type, fields, args) => Object.assign({type}, fields && {fields}, args && {args});
+const num = value => node("num", {value});
+const P = (...body) => ({version: 1, body});
+const block = t => w.codebot.workspace.getAllBlocks(false).find(b => b.type === "cb_" + t);
+const game = answers => fetch("/game", {method: "POST", body: JSON.stringify(answers)});
+const asked = async () => (await fetch("/asked")).json();
+const good = (state, more) => Object.assign({ok: true, message: "", name: "Bot", state, blocks: 1}, more);
+const GAME = {hello: good("idle"), get: good("idle", {code: "codebot1.AAAA"}), load: good("idle", {message: "Loaded blocks: 1"}), run: good("running", {message: "Loaded blocks: 1"}), stop: good("idle", {message: "Stopped."})};
+const KEY = "0123456789abcdef0123456789abcdef";
+const HELP = (news) => Object.assign({}, GAME, {hello: good("idle", Object.assign({helper: true}, news && {news})), get: good("idle", Object.assign({code: "codebot1.AAAA", helper: true}, news && {news})), draft: good("idle", {helper: true}), task_done: good("idle", {helper: true}), example_opened: good("idle", {helper: true}), example_refused: good("idle", {helper: true})});
+const act = async fn => { w.Blockly.Events.setGroup(true); try { fn(); } finally { w.Blockly.Events.setGroup(false); } await sleep(120); };
+const undo = async redo => { w.codebot.workspace.undo(!!redo); await sleep(120); };
+const pathFiles = () => w.performance.getEntriesByType("resource").map(e => { try { const u = new URL(e.name); return u.origin === location.origin ? u.pathname : e.name; } catch (_) { return e.name; } });
+const openHistory = async () => { if (!shown($("#programs-dialog"))) { if (!shown($("#programs-btn"))) $("#more").click(); await sleep(40); $("#programs-btn").click(); await sleep(120); } $("#programs-history-tab").click(); await sleep(80); };
+const itemLabel = value => { const b = w.codebot.workspace.newBlock("cb_item"); try { b.setFieldValue(value, "value"); return b.getField("value").getText(); } finally { b.dispose(); } };
+
+const tests = [];
+const test = (name, fn) => tests.push({name, fn});
+const FILTER = new URLSearchParams(location.search).get("filter") || "";
+
+test("locale: generated German pack loads selectively over HTTP and translates the page", async () => {
+	await open("#l=en&p=" + V[1].code);
+	const enUndo = w.Blockly.Msg.UNDO, enLoad = text("#load");
+	const enRequests = pathFiles();
+	ok(!enRequests.some(p => p.includes("locales/de")), "English does not request German");
+	await open("#l=de&p=" + V[1].code);
+	const options = Array.from($("#language").options).map(o => [o.value, o.textContent]);
+	ok(options.some(o => o[0] === "de" && o[1] === "Deutsch (Test)"), "the German pack name is in the selector: " + JSON.stringify(options));
+	ok(options.map(o => o[0]).join(",") === [...options.map(o => o[0])].sort().join(","), "selector tags are sorted");
+	eq($("#language").value, "de", "German is selected");
+	eq(text("#copy"), "Für das Spiel kopieren", "copy label comes from de.json");
+	eq(text("#load"), enLoad, "missing text key falls back to English");
+	eq(itemLabel("mcl_core:stone"), "Teststein", "translated item name");
+	eq(w.Blockly.Msg.ZOOM_IN, "Vergrößern (Test)", "blockly message from de.json");
+	eq(w.Blockly.Msg.DELETE_BLOCK, "Block löschen (Test)", "second blockly message");
+	eq(w.Blockly.Msg.CONTROLS_IF_MSG_IF, "Test-Wenn", "third blockly message");
+	eq(w.Blockly.Msg.UNDO, enUndo, "missing blockly message falls back to English");
+	eq(w.Blockly.Tooltip.getTooltipOfObject(block("start")), "Dein Testprogramm beginnt hier. Hänge Blöcke darunter. Der Bot macht sie nacheinander von oben nach unten.", "start hint uses codebot.de.tr");
+	eq(w.Blockly.Tooltip.getTooltipOfObject(block("move")), "Der Testbot geht so viele Schritte. Ein Schritt ist ein Block der Welt. Wenn etwas im Weg ist, bleibt er stehen.", "move hint uses codebot.de.tr");
+	ok(block("dig").toString().includes("grabe") && block("dig").toString().includes("nach vorn"), "block template and enum use German .tr domains: " + block("dig").toString());
+	ok(block("detect").toString().includes("vorn"), "place domain enum is German: " + block("detect").toString());
+	w.codebot.load(P(node("collect"))); await sleep(60);
+	await openHistory();
+	const row = w.document.querySelector("#history-list .history-time");
+	ok(row && /\d{1,2}\.\d{1,2}\.\d{2,4}/.test(row.textContent) && /\d{1,2}:\d{2}/.test(row.textContent), "history date uses German formatting: " + (row && row.textContent));
+	const files = pathFiles();
+	ok(files.includes("/web/locales/index.js"), "the generated index script is loaded: " + files.join(","));
+	ok(files.includes("/web/locales/de.js"), "the selected German script is loaded: " + files.join(","));
+	ok(!files.some(p => p.includes("locales/ru")), "the unused Russian script is not loaded");
+	ok(!files.some(p => p.includes("blockly/msg/ru.js")), "the unused Russian Blockly vendor script is not loaded");
+	ok(!files.some(p => !p.startsWith("/web/") && !p.startsWith("/vectors.json")), "all page resources stay local: " + files.join(","));
+	ok(!errors.length, errors.join());
+});
+
+test("locale: regional tags, manual choice, partial packs and invalid input", async () => {
+	await open("#l=de-DE&p=" + V[1].code);
+	eq($("#language").value, "de", "de-DE resolves to German");
+	eq(text("#copy"), "Für das Spiel kopieren", "German label from regional tag");
+	await open("#l=xx&p=" + V[1].code);
+	ok($("#language").value !== "de", "unknown tag does not select German");
+	await open("#l=..%2Fde&p=" + V[1].code);
+	ok($("#language").value !== "de", "invalid tag cannot select German");
+	await open("", false, [1200, 760], v => { Object.defineProperty(v.navigator, "languages", {configurable: true, get: () => ["de-DE", "de"]}); Object.defineProperty(v.navigator, "language", {configurable: true, get: () => "de-DE"}); });
+	eq($("#language").value, "de", "browser preference de-DE selects German without a link");
+	await open("#l=en", false, [1200, 760], v => { Object.defineProperty(v.navigator, "languages", {configurable: true, get: () => ["de-DE", "de"]}); Object.defineProperty(v.navigator, "language", {configurable: true, get: () => "de-DE"}); });
+	eq($("#language").value, "en", "explicit #l=en wins over a German browser preference");
+	await open("#l=en&p=" + V[1].code);
+	$("#language").value = "de"; $("#language").dispatchEvent(new w.Event("change"));
+	await until(() => text("#copy") === "Für das Spiel kopieren", "manual German selection");
+	await open("", true);
+	eq($("#language").value, "de", "manual choice survives reload");
+	await open("#l=ru&p=" + V[1].code, true);
+	eq($("#language").value, "ru", "explicit link language wins over manual choice");
+	await open("", true);
+	eq($("#language").value, "de", "a link parameter was not remembered as a manual choice");
+	const bad = await open("#l=de&p=codebot1.AAAA");
+	ok(message().length > 0, "invalid code still shows a message");
+	eq(w.codebot.program(), P(), "invalid code leaves the workspace intact");
+	ok(!errors.length, errors.join());
+});
+
+test("locale: switching resolves the latest choice and preserves undo, loose blocks, history, saves, link and helper", async () => {
+	const news = {n: 5, hint: "Hilfe bleibt"};
+	const waiting = {id: "job-locale", mode: "load", status: "waiting"};
+	await game(Object.assign(HELP(news), {hello: good("idle", {helper: true, world: "paused", can_defer: true, deferred: waiting, news}), get: good("idle", {helper: true, world: "paused", can_defer: true, code: V[1].code, deferred: waiting, news})}));
+	await open("#l=en&n=Bot&t=" + KEY + "&p=" + V[1].code);
+	await until(() => shown($("#world-paused")) && shown($("#helper")) && text("#helper-hint") === "Hilfe bleibt", "helper and paused controls load");
+	w.codebot.load(P(node("move", {dir: "forward"}, {n: num(1)}), node("dig", {dir: "up"}), node("come"))); await sleep(80);
+	await act(() => block("move").setFieldValue("left", "dir"));
+	await act(() => block("dig").setFieldValue("down", "dir"));
+	await undo();
+	eq(w.codebot.program().body[0].fields.dir, "left", "first edit kept before switch");
+	eq(w.codebot.program().body[1].fields.dir, "up", "second edit undone before switch");
+	const beforeSwitch = w.codebot.program();
+	const undoStack = w.codebot.workspace.getUndoStack().length, redoStack = w.codebot.workspace.getRedoStack().length;
+	ok(undoStack > 0 && redoStack > 0, "both undo and redo stacks are populated: " + undoStack + "/" + redoStack);
+	$("#language").value = "de"; $("#language").dispatchEvent(new w.Event("change"));
+	eq($("#language").value, "de", "latest selection settles on German");
+	await until(() => text("#copy") === "Für das Spiel kopieren", "German loaded");
+	eq(w.codebot.program(), beforeSwitch, "workspace content unchanged by switching");
+	ok(w.codebot.workspace.getUndoStack().length >= undoStack, "undo stack survives switching");
+	ok(w.codebot.workspace.getRedoStack().length >= redoStack, "redo stack survives switching");
+	await undo(true); eq(w.codebot.program().body[1].fields.dir, "down", "redo before switch still appliable");
+	await undo(); eq(w.codebot.program().body[1].fields.dir, "up", "undo across the switch");
+	await undo(); eq(w.codebot.program().body[0].fields.dir, "forward", "earlier undo reaches across the switch");
+	await undo(true); await undo(true); eq(w.codebot.program().body[0].fields.dir, "left", "redo restores both edits");
+	const ws = w.codebot.workspace, loose = ws.newBlock("cb_turn"); loose.initSvg(); loose.render(); loose.moveBy(300, 220); loose.setFieldValue("right", "side"); await sleep(40);
+	const looseBefore = [loose.getRelativeToSurfaceXY().x, loose.getRelativeToSurfaceXY().y];
+	const histBefore = Object.keys(localStorage).filter(k => k.startsWith("codebot_history:")).map(k => [k, localStorage.getItem(k)]);
+	$("#language").value = "ru"; $("#language").dispatchEvent(new w.Event("change"));
+	$("#language").value = "de"; $("#language").dispatchEvent(new w.Event("change"));
+	await until(() => text("#copy") === "Für das Spiel kopieren", "rapid selection ends on German");
+	eq(Object.keys(localStorage).filter(k => k.startsWith("codebot_history:")).map(k => [k, localStorage.getItem(k)]), histBefore, "switching adds no history entry");
+	const looseAfter = block("turn");
+	ok(looseAfter && Math.abs(looseAfter.getRelativeToSurfaceXY().x - looseBefore[0]) < 1 && Math.abs(looseAfter.getRelativeToSurfaceXY().y - looseBefore[1]) < 1, "loose block and position survive switching");
+	eq(looseAfter.getFieldValue("side"), "right", "loose fields survive switching");
+	eq(w.sessionStorage.getItem("codebot_key"), KEY, "active link stays");
+	ok(shown($("#world-paused")) && text("#world-paused").includes("Du kannst das Programm nach dem Fortsetzen senden."), "capable paused notice follows the selected German pack");
+	ok(shown($("#deferred-cancel")), "queued delivery still has its #deferred-cancel control");
+	ok(shown($("#helper")) && text("#helper-hint") === "Hilfe bleibt", "helper session survives switching");
+	await game(Object.assign(HELP(news), {hello: good("idle", {helper: true, world: "active", can_defer: true, news}), get: good("idle", {helper: true, world: "active", can_defer: true, code: V[1].code, news})}));
+	await until(() => !shown($("#world-paused")), "world resumed after switch");
+	ok(!errors.length, errors.join());
+});
+
+test("locale: a late language script cannot override the latest selection or an edit made while loading", async () => {
+	await open("#l=en&p=" + V[1].code, false, [1200, 760], v => {
+		const held = [], origAppend = v.Node.prototype.appendChild, origInsert = v.Node.prototype.insertBefore;
+		function isDeScript(node) { return node && node.nodeType === 1 && node.tagName === "SCRIPT" && typeof node.src === "string" && /\/locales\/de\.js(?:[?#]|$)/.test(node.src); }
+		v.Node.prototype.appendChild = function (node) {
+			if (isDeScript(node)) { held.push({arg: this, node, insert: false}); return node; }
+			return origAppend.call(this, node);
+		};
+		v.Node.prototype.insertBefore = function (node, ref) {
+			if (isDeScript(node)) { held.push({arg: this, node, ref, insert: true}); return node; }
+			return origInsert.call(this, node, ref);
+		};
+		const origAppendEl = v.Element.prototype.append;
+		v.Element.prototype.append = function () {
+			for (const node of arguments) if (isDeScript(node)) { held.push({arg: this, node, appendEl: true}); return; }
+			return origAppendEl.apply(this, arguments);
+		};
+		v.__heldLocaleScripts = held;
+		v.__releaseLocaleScripts = function () {
+			for (const item of held.splice(0)) {
+				if (item.appendEl) origAppendEl.call(item.arg, item.node);
+				else if (item.insert) origInsert.call(item.arg, item.node, item.ref);
+				else origAppend.call(item.arg, item.node);
+			}
+		};
+	});
+	eq(text("#copy"), "Copy for the game", "English before the switch");
+	// Start the German switch; its script is inserted only when released.
+	$("#language").value = "de"; $("#language").dispatchEvent(new w.Event("change"));
+	await until(() => w.__heldLocaleScripts.length > 0, "the German script insertion is delayed");
+	// Edit the blocks while the German pack is still loading.
+	await act(() => block("move").setFieldValue("left", "dir"));
+	const edited = w.codebot.program();
+	ok(edited.body[0].fields.dir === "left", "edit made during the pending switch");
+	$("#language").value = "ru"; $("#language").dispatchEvent(new w.Event("change"));
+	await until(() => text("#copy") === "Скопировать для игры", "Russian loads while German is delayed");
+	eq(w.codebot.program(), edited, "the edit made during loading is kept");
+	w.__releaseLocaleScripts();
+	await sleep(250);
+	eq($("#language").value, "ru", "the late German script does not replace the latest selection");
+	eq(text("#copy"), "Скопировать для игры", "labels stay Russian after the late script");
+	eq(w.codebot.program(), edited, "the late script does not replace the edited workspace");
+	ok(!errors.length, errors.join());
+});
+
+test("locale: Russian Blockly messages survive switches and late loading", async () => {
+	await open("#l=en");
+	const enDelete = w.Blockly.Msg.DELETE_BLOCK;
+	await open("#l=ru");
+	const ruDelete = w.Blockly.Msg.DELETE_BLOCK;
+	ok(/[а-яё]/i.test(ruDelete) && ruDelete !== enDelete, "Russian vendor Blockly message: " + ruDelete);
+	eq(text("#copy"), "Скопировать для игры", "Russian page text");
+	$("#language").value = "en"; $("#language").dispatchEvent(new w.Event("change"));
+	await until(() => text("#copy") === "Copy for the game", "switch back to English");
+	eq(w.Blockly.Msg.DELETE_BLOCK, enDelete, "English Blockly message after switching");
+	$("#language").value = "ru"; $("#language").dispatchEvent(new w.Event("change"));
+	await until(() => text("#copy") === "Скопировать для игры", "switch to Russian again");
+	ok(/[а-яё]/i.test(w.Blockly.Msg.DELETE_BLOCK), "Russian Blockly message after switching back: " + w.Blockly.Msg.DELETE_BLOCK);
+	await open("#l=en", false, [1200, 760], v => {
+		const held = [], origAppend = v.Node.prototype.appendChild, origInsert = v.Node.prototype.insertBefore;
+		function isRu(node) { return node && node.nodeType === 1 && node.tagName === "SCRIPT" && typeof node.src === "string" && /\/locales\/ru\.js(?:[?#]|$)/.test(node.src); }
+		v.Node.prototype.appendChild = function (node) { if (isRu(node)) { held.push({arg: this, node, kind: "append"}); return node; } return origAppend.call(this, node); };
+		v.Node.prototype.insertBefore = function (node, ref) { if (isRu(node)) { held.push({arg: this, node, ref, kind: "insert"}); return node; } return origInsert.call(this, node, ref); };
+		v.__heldRu = held;
+		v.__releaseRu = function () { for (const item of held.splice(0)) { if (item.kind === "insert") origInsert.call(item.arg, item.node, item.ref); else origAppend.call(item.arg, item.node); } };
+	});
+	$("#language").value = "ru"; $("#language").dispatchEvent(new w.Event("change"));
+	await until(() => w.__heldRu.length > 0, "the Russian locale script insertion is delayed");
+	$("#language").value = "en"; $("#language").dispatchEvent(new w.Event("change"));
+	await until(() => text("#copy") === "Copy for the game", "English remains selected while Russian loads late");
+	w.__releaseRu();
+	await sleep(250);
+	eq($("#language").value, "en", "the late Russian script does not replace English");
+	eq(text("#copy"), "Copy for the game", "English labels stay after the late Russian script");
+	eq(w.Blockly.Msg.DELETE_BLOCK, enDelete, "English Blockly messages stay after the late Russian script");
+	$("#language").value = "ru"; $("#language").dispatchEvent(new w.Event("change"));
+	await until(() => text("#copy") === "Скопировать для игры", "Russian works after the late load");
+	ok(/[а-яё]/i.test(w.Blockly.Msg.DELETE_BLOCK), "Russian Blockly messages still work after the late load: " + w.Blockly.Msg.DELETE_BLOCK);
+	ok(!errors.length, errors.join());
+});
+
+test("locale: a late vendor Blockly script restores the active language", async () => {
+	await open("#l=en", false, [1200, 760], v => {
+		const held = [], origAppend = v.Node.prototype.appendChild, origInsert = v.Node.prototype.insertBefore;
+		function isVendor(node) { return node && node.nodeType === 1 && node.tagName === "SCRIPT" && typeof node.src === "string" && /\/blockly\/msg\/ru\.js(?:[?#]|$)/.test(node.src); }
+		v.Node.prototype.appendChild = function (node) { if (isVendor(node)) { held.push({arg: this, node}); return node; } return origAppend.call(this, node); };
+		v.Node.prototype.insertBefore = function (node, ref) { if (isVendor(node)) { held.push({arg: this, node, ref, insert: true}); return node; } return origInsert.call(this, node, ref); };
+		v.__heldVendor = held;
+		v.__releaseVendor = function () { for (const item of held.splice(0)) { if (item.insert) origInsert.call(item.arg, item.node, item.ref); else origAppend.call(item.arg, item.node); } };
+	});
+	const enDelete = w.Blockly.Msg.DELETE_BLOCK;
+	$("#language").value = "ru"; $("#language").dispatchEvent(new w.Event("change"));
+	await until(() => w.__heldVendor.length > 0, "the Russian Blockly vendor script is delayed");
+	$("#language").value = "en"; $("#language").dispatchEvent(new w.Event("change"));
+	await sleep(100);
+	eq($("#language").value, "en", "English wins while the vendor script is late");
+	w.__releaseVendor();
+	await sleep(250);
+	eq($("#language").value, "en", "the late vendor script does not change the selection");
+	eq(w.Blockly.Msg.DELETE_BLOCK, enDelete, "the late vendor script restores the active English Blockly messages");
+	$("#language").value = "ru"; $("#language").dispatchEvent(new w.Event("change"));
+	await until(() => text("#copy") === "Скопировать для игры", "Russian works after the delayed vendor load");
+	ok(/[а-яё]/i.test(w.Blockly.Msg.DELETE_BLOCK), "Russian vendor messages merge with the pack: " + w.Blockly.Msg.DELETE_BLOCK);
+	ok(!errors.length, errors.join());
+});
+
+test("locale: pt_BR resolves from pt-BR with locale labels, speech, dates and plurals", async () => {
+	const said = []; let talking = false;
+	const speech = v => { Object.defineProperty(v, "speechSynthesis", {configurable: true, value: {getVoices: () => [{name: "Luciana", lang: "pt-BR", localService: true}], speak: u => { said.push([u.text, u.lang]); talking = true; }, cancel: () => { talking = false; }, get speaking() { return talking; }, get pending() { return false; }, addEventListener: () => {}, removeEventListener: () => {}, set onvoiceschanged(f) {}}});
+		v.SpeechSynthesisUtterance = function (t) { this.text = t; this.lang = ""; this.voice = null; this.addEventListener = () => {}; }; };
+	await open("#l=pt-BR&p=" + V[1].code, false, [1200, 760], speech);
+	eq($("#language").value, "pt_BR", "pt-BR selects the installed pt_BR pack");
+	const opt = Array.from($("#language").options).find(o => o.value === "pt_BR");
+	ok(opt && opt.textContent === "Português (Brasil) (Test)", "pt_BR native name from the index: " + (opt && opt.textContent));
+	eq(text("#copy"), "Copiar para o jogo", "Portuguese labels");
+	const cats = w.codebot.workspace.getToolbox().getToolboxItems().filter(i => i.isSelectable()).map(i => i.getName());
+	ok(cats.includes("Ações"), "Actions category is Portuguese: " + cats.join(","));
+	ok(block("move").toString().includes("mover") && block("move").toString().includes("para frente"), "Portuguese block text and enum: " + block("move").toString());
+	ok(block("detect").toString().includes("frente"), "Portuguese place-domain enum: " + block("detect").toString());
+	eq(w.Blockly.Tooltip.getTooltipOfObject(block("start")), "Seu programa de teste começa aqui. Pendure blocos abaixo. O bot faz um após o outro, de cima para baixo.", "Portuguese start hint");
+	eq(w.Blockly.Msg.DELETE_BLOCK, "Excluir bloco (Teste)", "Portuguese Blockly message");
+	eq(itemLabel("mcl_core:stone"), "Pedra de teste", "Portuguese item name");
+	ok(shown($("#hint-say")), "a Portuguese voice offers reading aloud");
+	$("#hint-say").click(); eq(said.length, 1, "one utterance");
+	ok(said[0][0].startsWith("Seu programa de teste começa aqui."), "reads the Portuguese hint: " + said[0][0]);
+	ok(/^pt[-_]br$/i.test(said[0][1]), "utterance uses pt-BR locale: " + said[0][1]);
+	w.codebot.load(P(node("collect"))); await sleep(60);
+	w.codebot.load(P(node("come"), node("dig", {dir: "down"}))); await sleep(60);
+	await openHistory();
+	const counts = Array.from(w.document.querySelectorAll("#history-list .history-count")).map(e => e.textContent.trim());
+	eq(counts[0], "1 bloco", "pt_BR singular plural form");
+	ok(/^\d+ blocos$/.test(counts[1]), "pt_BR other plural falls back through many: " + counts[1]);
+	const times = Array.from(w.document.querySelectorAll("#history-list .history-time")).map(e => e.textContent.trim());
+	ok(times.length === 2 && times.every(t => /\d{1,2}\/\d{1,2}\/\d{4}/.test(t) && /\d{1,2}:\d{2}/.test(t)), "pt_BR date and time format: " + times.join(" | "));
+	ok(!errors.length, errors.join());
+});
+
+test("locale: history uses generic Intl.PluralRules categories", async () => {
+	const two = v => {
+		Object.defineProperty(v.Intl, "PluralRules", {configurable: true, value: function () {
+			return {select: function () { return "two"; }};
+		}});
+	};
+	await open("#l=pt-BR&p=" + V[1].code, false, [1200, 760], two);
+	w.codebot.load(P(node("collect"))); await sleep(60);
+	await openHistory();
+	const counts = Array.from(w.document.querySelectorAll("#history-list .history-count")).map(e => e.textContent.trim());
+	ok(counts.length > 0 && counts.every(c => /^\d+ blocos \(two\)$/.test(c)), "history uses the two plural category: " + counts.join(" | "));
+	ok(!errors.length, errors.join());
+});
+
+test("locale: an unrelated page error does not break a pending language load", async () => {
+	await open("#l=en", false, [1200, 760], v => {
+		const held = [], origAppend = v.Node.prototype.appendChild, origInsert = v.Node.prototype.insertBefore;
+		function isDe(node) { return node && node.nodeType === 1 && node.tagName === "SCRIPT" && typeof node.src === "string" && /\/locales\/de\.js(?:[?#]|$)/.test(node.src); }
+		v.Node.prototype.appendChild = function (node) { if (isDe(node)) { held.push({arg: this, node, kind: "append"}); return node; } return origAppend.call(this, node); };
+		v.Node.prototype.insertBefore = function (node, ref) { if (isDe(node)) { held.push({arg: this, node, ref, kind: "insert"}); return node; } return origInsert.call(this, node, ref); };
+		v.__heldErrDe = held;
+		v.__releaseErrDe = function () { for (const item of held.splice(0)) { if (item.kind === "insert") origInsert.call(item.arg, item.node, item.ref); else origAppend.call(item.arg, item.node); } };
+	});
+	$("#language").value = "de"; $("#language").dispatchEvent(new w.Event("change"));
+	await until(() => w.__heldErrDe.length > 0, "German pack loading is pending");
+	w.setTimeout(w.Function("throw new Error('UNRELATED_BOOM');"), 0);
+	await until(() => errors.some(e => String(e).includes("UNRELATED_BOOM")), "an unrelated page error is reported, not swallowed");
+	w.__releaseErrDe();
+	await until(() => text("#copy") === "Für das Spiel kopieren", "German still loads after the unrelated error");
+	eq($("#language").value, "de", "German remains selected after the unrelated error");
+	ok(!errors.some(e => /locale/i.test(String(e))), "no locale failure from the unrelated error: " + errors.join(" | "));
+});
+
+test("locale: speech, errors and long German labels on small screens", async () => {
+	const said = []; let talking = false;
+	const speech = v => { Object.defineProperty(v, "speechSynthesis", {configurable: true, value: {getVoices: () => [{name: "Greta", lang: "de-DE", localService: true}], speak: u => { said.push([u.text, u.lang]); talking = true; }, cancel: () => { talking = false; }, get speaking() { return talking; }, get pending() { return false; }, addEventListener: () => {}, removeEventListener: () => {}, set onvoiceschanged(f) {}}});
+		v.SpeechSynthesisUtterance = function (t) { this.text = t; this.lang = ""; this.voice = null; this.addEventListener = () => {}; }; };
+	await open("#l=de", false, [1200, 760], speech);
+	ok(shown($("#hint-say")), "a German voice offers reading aloud");
+	$("#hint-say").click(); eq(said.length, 1, "one utterance");
+	ok(said[0][0].startsWith("Dein Testprogramm beginnt hier."), "reads the German hint: " + said[0][0]);
+	ok(/^de(-|$)/i.test(said[0][1]), "utterance locale is German: " + said[0][1]);
+	let err = ""; try { w.codebot.load({version: 1, body: [{type: "dig", fields: {dir: "sideways"}}]}); } catch (e) { err = e.message; }
+	eq(err, "Kein gültiges Programm.", "local validation error in German");
+	for (const [x, y] of [[360, 640], [568, 320], [844, 390]]) {
+		await open("#l=de&p=" + V[1].code, true, [x, y]); await sleep(120);
+		const root = w.document.documentElement;
+		ok(root.scrollWidth <= x + 1 && root.scrollHeight <= y + 1, `${x}x${y}: page does not scroll (${root.scrollWidth}x${root.scrollHeight})`);
+		const top = $("#topbar"), r = top.getBoundingClientRect();
+		ok(top.scrollWidth <= top.clientWidth + 1 && r.width <= x + 1, `${x}x${y}: header does not overflow (${top.scrollWidth}/${top.clientWidth})`);
+	}
+	ok(!errors.length, errors.join());
+});
+
+test("locale: failed manual language load keeps selection, blocks and previous setting", async () => {
+	for (const item of [
+		{lang: "en", label: "Copy for the game", error: "Could not load this language."},
+		{lang: "ru", label: "Скопировать для игры", error: "Не удалось загрузить этот язык."},
+	]) {
+		const what = item.lang;
+		await open("#l=" + item.lang + "&p=" + V[1].code, false, [1200, 760], v => {
+			const origAppend = v.Node.prototype.appendChild;
+			v.Node.prototype.appendChild = function (node) {
+				if (node && node.nodeType === 1 && node.tagName === "SCRIPT" && typeof node.src === "string" && /\/locales\/de\.js(?:[?#]|$)/.test(node.src)) {
+					v.setTimeout(() => { if (typeof node.onerror === "function") node.onerror(new v.Event("error")); }, 0);
+					return node;
+				}
+				return origAppend.call(this, node);
+			};
+		});
+		w.codebot.load(P(node("move", {dir: "forward"}, {n: num(1)}), node("come"))); await sleep(60);
+		$("#language").value = item.lang; $("#language").dispatchEvent(new w.Event("change"));
+		await until(() => w.localStorage.getItem("codebot_language") === item.lang, what + ": manual setting stored");
+		const before = w.codebot.program();
+		$("#language").value = "de"; $("#language").dispatchEvent(new w.Event("change"));
+		await sleep(300);
+		eq(message(), item.error, what + ": localized language loading error");
+		eq($("#language").value, item.lang, what + ": failed load restores the selection");
+		eq(w.codebot.program(), before, what + ": failed load keeps the blocks");
+		eq(w.localStorage.getItem("codebot_language"), item.lang, what + ": failed load keeps the manual setting");
+		eq(text("#copy"), item.label, what + ": page stays in the previous language");
+		ok(!errors.length, what + ": " + errors.join(" | "));
+	}
+});
+
+test("locale: a German Blockly caption shared with Russian survives switching to Russian", async () => {
+	const caption = "Добавить комментарий";
+	await open("#l=de");
+	eq(w.Blockly.Msg.ADD_COMMENT, caption, "German JSON uses the Russian vendor caption");
+	ok(w.Blockly.Msg.ADD_COMMENT !== "Add Comment", "the shared caption differs from English");
+	$("#language").value = "ru"; $("#language").dispatchEvent(new w.Event("change"));
+	await until(() => text("#copy") === "Скопировать для игры", "Russian loaded");
+	eq(w.Blockly.Msg.ADD_COMMENT, caption, "shared caption stays Russian after switching de to ru");
+	ok(!errors.length, errors.join());
+});
+
+if (FILTER.includes("fallback")) test("locale: fallback with a broken or missing pack keeps an English workspace", async () => {
+	await open("#l=de&p=" + V[1].code);
+	eq($("#language").value, "en", "a broken or missing selected pack falls back to English");
+	eq(text("#copy"), "Copy for the game", "English labels are usable");
+	eq(w.codebot.program(), V[1].program, "the linked program is not lost");
+	w.codebot.load(P(node("dig", {dir: "down"}), node("collect"))); await sleep(80);
+	eq(w.codebot.program(), P(node("dig", {dir: "down"}), node("collect")), "editing a valid dig block with dir works after the failed pack");
+	ok(!errors.length, errors.join());
+});
+
+(async () => {
+	const filter = FILTER;
+	try {
+		V = await (await fetch("/vectors.json")).json();
+		for (const t of tests) if (t.name.includes(filter)) {
+			try { await Promise.race([t.fn(), sleep(60000).then(() => fail("timeout"))]); passed++; }
+			catch (e) { failures.push(`${t.name}: ${e.message} ${(e.stack || "").split("\n").filter(l => l.includes("test_locales.html")).slice(0, 2).join(" < ")}`); }
+		}
+	} catch (e) { failures.push("setup: " + e); }
+	await fetch("/result", {method: "POST", body: JSON.stringify({passed, failures})});
+})();
+</script>

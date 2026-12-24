@@ -1,0 +1,24 @@
+{
+  "name": "Português (Brasil) (Test)",
+  "text": {
+    "copy": "Copiar para o jogo",
+    "copy_short": "Copiar",
+    "run": "Enviar e iniciar",
+    "run_short": "Iniciar",
+    "stop": "Parar",
+    "more": "Mais",
+    "clear": "Limpar",
+    "language": "Idioma",
+    "err_invalid": "Programa inválido.",
+    "history_empty": "Ainda sem histórico.",
+    "history_blocks_one": "{n} bloco",
+    "history_blocks_two": "{n} blocos (two)",
+    "history_blocks_many": "{n} blocos"
+  },
+  "items": {
+    "mcl_core:stone": "Pedra de teste"
+  },
+  "blockly": {
+    "DELETE_BLOCK": "Excluir bloco (Teste)"
+  }
+}

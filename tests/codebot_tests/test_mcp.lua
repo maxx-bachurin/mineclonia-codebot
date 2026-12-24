@@ -1,0 +1,63 @@
+-- The helper's pure modules: JSON, the short form and the protocol (spec 7.9). Keys and tools are tested in test_editor.lua.
+return function(T)
+local test, eq, ok = T.test, T.eq, T.ok
+
+test("helper: JSON", function()
+	local J = codebot.json; local function is(v, s) eq(J.encode(v), s) end
+	is({}, "{}"); is(J.list({}), "[]"); is({a = {}, b = J.list({})}, '{"a":{},"b":[]}'); is({1, 2.5, -3, 0}, "[1,2.5,-3,0]"); is({id = 12345678901}, '{"id":12345678901}'); is(2 ^ 53, "9007199254740992"); is(true, "true"); is({b = 1, a = false, c = "x"}, '{"a":false,"b":1,"c":"x"}'); eq(tonumber(J.encode(0.1)), 0.1); eq(tonumber(J.encode(1 / 3)), 1 / 3); eq(tonumber(J.encode(1e300)), 1e300)
+	local all = {}; for i = 0, 127 do all[#all + 1] = string.char(i) end; all = table.concat(all) .. "я€😀"; eq(core.parse_json(J.encode({all}))[1], all); ok(J.encode("я"):find("я", 1, true), "UTF-8 as it is"); ok(not J.encode(all):find("[%z\1-\31]"), "no control characters")
+	local loop = {}; loop.x = loop; local same = {1}; is({same, same}, "[[1],[1]]"); for _, x in ipairs({0 / 0, 1 / 0, -1 / 0, print, loop, {1, a = 2}, {[1.5] = 1}}) do ok(not pcall(J.encode, x), "refused: " .. tostring(x)) end
+end)
+
+test("helper: short form", function()
+	local S, B, P = codebot.short, codebot.blocks, codebot.program
+	for _, typ in ipairs(B.list) do local d, node = B.defs[typ], B.new(typ); if d.kind ~= "stmt" then local host = B.compatible(d.output, "bool") and B.new("if") or d.output == "item" and B.new("set_var") or B.new("say"); host.args[host.type == "if" and "cond" or host.type == "say" and "text" or "value"] = node; node = host end
+		local p = {version = 1, body = {node}}; assert(P.validate(p)); local s = S.to(p); eq(S.from(s), p, typ); local text = codebot.json.encode(s); eq(S.from(core.parse_json(text)), p, typ .. " through JSON"); ok(not text:find('"fields"', 1, true) and not text:find('"args"', 1, true)) end
+	eq(S.to({version = 1, body = {}}), {}); eq(codebot.json.encode(S.to({version = 1, body = {}})), "[]"); local p = S.from({{type = "repeat", n = 3, body = {{type = "dig"}, {type = "move", dir = "up"}}}, {type = "set_var", name = "a", value = {type = "item", value = "mcl_core:stone"}}, {type = "if", cond = {type = "block_is", item = "mcl_core:dirt"}}})
+	eq(p.body[1].args.n, {type = "num", fields = {value = 3}}); eq(p.body[1].body[2], {type = "move", fields = {dir = "up"}, args = {n = {type = "num", fields = {value = 1}}}}); eq(p.body[2].args.value.type, "item"); eq({p.body[3].args.cond.args.item.type, p.body[3].body}, {"item", {}}); eq(S.to(p)[3].cond.item, "mcl_core:dirt"); eq(S.to(p)[2].value, {type = "item", value = "mcl_core:stone"}); eq(S.from({body = {{type = "come"}}}), S.from({{type = "come"}}))
+	local function bad(v, path, ...) local r, msg, at = S.from(v); eq(r, nil, tostring(msg)); eq(at, path, msg); for _, w in ipairs({...}) do ok(msg:find(w, 1, true), w .. " in: " .. msg) end end
+	bad({{type = "jump"}}, "1", "jump"); bad({{type = "move", steps = 3}}, "1.steps", "dir", "n"); bad({{type = "repeat", body = {{type = "stop"}, {type = "move", dir = "north"}}}}, "1.body.2.dir", "forward", "down"); bad({{type = "move", n = "three"}}, "1.n", "number"); bad({{type = "move", n = {type = "dig"}}}, "1.n", "dig"); bad({{type = "num", value = 3}}, "1", "num")
+	bad({{type = "while", cond = 5}}, "1.cond"); bad({{n = 1}}, "1", "type"); bad({"dig"}, "1"); bad({{type = "dig", body = {}}}, "1.body"); bad({{type = "say", text = ("x"):rep(257)}}, "1.text"); bad({{type = "set_var", name = ""}}, "1.name"); bad({{type = "move", n = 1e10}}, "1.n"); bad({{type = "repeat", body = {type = "dig"}}}, "1.body", "list")
+	for _, x in ipairs({5, "x", true, {a = 1}}) do local r, msg = S.from(x); eq(r, nil); ok(#msg > 0) end; eq(S.from(nil), nil); local deep = {type = "stop"}; for _ = 1, 40 do deep = {type = "forever", body = {deep}} end; eq(S.from({deep}), nil); local loop = {type = "forever"}; loop.body = {loop}; eq(S.from({loop}), nil); local many = {}; for i = 1, 600 do many[i] = {type = "stop"} end; eq(S.from(many), nil)
+end)
+
+local calls
+local server = {name = "codebot", version = "1", instructions = "Be kind.", tools = {{name = "look", description = "Looks", inputSchema = {type = "object", additionalProperties = false}, annotations = {readOnlyHint = true}}, {name = "hint", description = "Hints", inputSchema = {type = "object", properties = {text = {type = "string"}}, required = {"text"}}}},
+	call = function(name, args) calls[#calls + 1] = {name, args}; if args.text == "boom" then error("secret") end; return "saw " .. name, args.text == "bad" end}
+local NEW, V, C = "2026-07-28", "io.modelcontextprotocol/protocolVersion", "io.modelcontextprotocol/clientCapabilities"
+local function ask(body, headers) calls = {}; local status, text, more = codebot.mcp.answer({headers = headers or {}, body = type(body) == "string" and body or codebot.json.encode(body)}, server); local data = text ~= "" and core.parse_json(text) or nil; return status, data, text, more end
+local function old(method, params, id, version) return ask({jsonrpc = "2.0", id = id or 1, method = method, params = params}, version and {["mcp-protocol-version"] = version}) end
+local function new(method, params, change) params = params or {}; params._meta = {[V] = NEW, [C] = {}}; local h = {["mcp-protocol-version"] = NEW, ["mcp-method"] = method, ["mcp-name"] = params.name}; if change then change(h, params) end; return ask({jsonrpc = "2.0", id = "a-1", method = method, params = params}, h) end
+
+test("helper: protocol since 2025", function()
+	for _, v in ipairs({"2025-11-25", "2025-06-18", "2025-03-26"}) do local s, d, text = old("initialize", {protocolVersion = v, capabilities = {}, clientInfo = {name = "x", version = "1"}}); eq({s, d.id, d.jsonrpc, d.result.protocolVersion, d.result.instructions, d.result.serverInfo.name}, {200, 1, "2.0", v, "Be kind.", "codebot"}); ok(text:find('"capabilities":{"tools":{}}', 1, true), text); ok(text:find('"id":1[,}]'), "a whole number") end
+	local _, d = old("initialize", {protocolVersion = "2024-01-01"}); eq(d.result.protocolVersion, "2025-11-25"); _, d = old("initialize"); eq(d.result.protocolVersion, "2025-11-25"); local s, _, text = old("ping", nil, "p"); eq(s, 200); ok(text:find('"result":{}', 1, true), text); ok(text:find('"id":"p"', 1, true))
+	s, _, text = ask({jsonrpc = "2.0", method = "notifications/initialized"}); eq({s, text}, {202, ""}); s, _, text = ask({jsonrpc = "2.0", method = "nonsense"}); eq({s, text}, {202, ""})
+	s, d, text = old("tools/list", nil, 7, "2025-06-18"); eq({s, #d.result.tools, d.result.tools[1].name, d.result.resultType}, {200, 2, "look"}); ok(not text:find("null", 1, true), text); eq(d.result.tools[1].annotations.readOnlyHint, true); eq(d.result.tools[2].inputSchema.required, {"text"})
+	s, d = old("tools/call", {name = "hint", arguments = {text = "я"}}); eq({s, d.result.content, d.result.isError}, {200, {{type = "text", text = "saw hint"}}, false}); eq(calls, {{"hint", {text = "я"}}}); s, d = old("tools/call", {name = "look"}); eq({s, calls}, {200, {{"look", {}}}}, "no arguments"); s, d = old("tools/call", {name = "hint", arguments = {text = "bad"}}); eq(d.result.isError, true)
+	s, d, text = old("tools/call", {name = "hint", arguments = {text = "boom"}}); eq({s, d.result.isError}, {200, true}); ok(not text:find("secret", 1, true), "the error stays here"); s, d = old("tools/call", {name = "run"}); eq({s, d.error.code, #calls}, {200, -32602, 0}); s, d = old("tools/call", {name = "look", arguments = 5}); ok(d.error or d.result.isError); eq(#calls, 0)
+	s, d = old("resources/list"); eq({s, d.error.code}, {200, -32601}); s, d = old("ping", nil, 1, "1999-01-01"); eq(s, 400); ok(d.error)
+end)
+
+test("helper: protocol of 2026-07-28", function()
+	local s, d, text = new("server/discover"); eq({s, d.id, d.result.resultType, d.result.instructions, d.result.cacheScope, type(d.result.ttlMs)}, {200, "a-1", "complete", "Be kind.", "private", "number"}); eq(d.result.supportedVersions, {NEW, "2025-11-25", "2025-06-18", "2025-03-26"}); eq(d.result._meta["io.modelcontextprotocol/serverInfo"], {name = "codebot", version = "1"}); ok(text:find('"capabilities":{"tools":{}}', 1, true), text)
+	s, d = new("tools/list"); eq({s, #d.result.tools, d.result.resultType, d.result.cacheScope, type(d.result.ttlMs)}, {200, 2, "complete", "private", "number"}); s, d = new("tools/call", {name = "look", arguments = {}}); eq({s, d.result.resultType, d.result.isError, #calls}, {200, "complete", false, 1}); s, d = new("tools/call", {name = "look", arguments = {}}, function(h) h["mcp-name"] = "=?base64?" .. core.encode_base64("look") .. "?=" end); eq({s, #calls}, {200, 1})
+	local function refused(code, http, method, params, change) local s2, d2 = new(method, params, change); eq({s2, d2.error.code, d2.id, #calls}, {http, code, "a-1", 0}); return d2 end
+	for _, name in ipairs({"mcp-protocol-version", "mcp-method", "mcp-name"}) do refused(-32020, 400, "tools/call", {name = "look"}, function(h) h[name] = nil end); refused(-32020, 400, "tools/call", {name = "look"}, function(h) h[name] = "hint" end) end; refused(-32020, 400, "tools/call", {name = "look"}, function(h) h["mcp-name"] = "=?base64?%%?=" end)
+	d = refused(-32022, 400, "tools/list", {}, function(h, p) p._meta[V] = "2031-01-01"; h["mcp-protocol-version"] = "2031-01-01" end); eq(d.error.data.requested, "2031-01-01"); eq(d.error.data.supported[1], NEW); refused(-32602, 400, "tools/list", {}, function(_, p) p._meta[C] = nil end); refused(-32601, 404, "ping"); refused(-32601, 404, "resources/list"); refused(-32602, 200, "tools/call", {name = "run"})
+end)
+
+test("helper: protocol and garbage", function()
+	for _, c in ipairs({{"", -32700}, {"{", -32700}, {"null", -32600}, {"[]", -32600}, {'[{"jsonrpc":"2.0","id":1,"method":"ping"}]', -32600}, {"5", -32600}, {'{"id":1}', -32600}, {'{"jsonrpc":"2.0","id":{},"method":"ping"}', -32600}, {'{"jsonrpc":"2.0","id":null,"method":"ping"}', -32600}, {'{"jsonrpc":"2.0","id":1.5,"method":"ping"}', -32600}, {'{"jsonrpc":"2.0","id":1,"method":5}', -32600}, {'{"jsonrpc":"2.0","id":1,"method":"ping","params":7}', -32602}}) do local s, d = ask(c[1]); eq(s, 400, c[1]); eq(d.error.code, c[2], c[1]) end
+	local r = PcgRandom(3); local good = '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"look","arguments":{"text":"x"},"_meta":{"' .. V .. '":"' .. NEW .. '","' .. C .. '":{}}}}'
+	for _ = 1, 2000 do local at = r:next(1, #good); local s = good:sub(1, at - 1) .. string.char(r:next(32, 126)) .. good:sub(at + r:next(0, 2)); local status, _, text = ask(s, {["mcp-protocol-version"] = NEW, ["mcp-method"] = "tools/call", ["mcp-name"] = "look"}); ok(({[200] = 1, [202] = 1, [400] = 1, [404] = 1})[status], s); ok(status == 202 or #text > 0) end
+end)
+
+test("helper: the door of the web server", function()
+	local H, got = codebot.httpd, nil; local web = {port = 18322, files = {}, api = function() return "{}" end, mcp = function(req) got = req; if req.body == "boom" then error("secret") end; if req.body == "none" then return 202, "" end; return 401, '{"x":1}', {["WWW-Authenticate"] = "Bearer"} end}
+	local function post(body, ...) local h = {"POST /mcp HTTP/1.1", "Content-Length: " .. #body, ...}; return H.answer(table.concat(h, "\r\n") .. "\r\n\r\n" .. body, web) end; local HOST, JSON = "Host: 127.0.0.1:18322", "Content-Type: application/json"
+	local r = post("{я}", HOST, JSON, "Authorization: Bearer abc"); ok(r:find("^HTTP/1.1 401 "), r); ok(r:find("\r\nWWW-Authenticate: Bearer\r\n", 1, true)); eq({got.body, got.headers.authorization}, {"{я}", "Bearer abc"}); ok(r:find("\r\n\r\n{\"x\":1}$")); ok(post("{}", HOST, JSON, "Origin: http://127.0.0.1:18322"):find("^HTTP/1.1 401 ")); r = post("none", HOST, JSON); ok(r:find("^HTTP/1.1 202 ") and r:find("\r\n\r\n$"), r)
+	got = nil; for _, c in ipairs({{403, HOST, JSON, "Origin: http://evil.example"}, {403, HOST, JSON, "Origin: null"}, {403, "Host: evil.example:18322", JSON}, {415, HOST}, {415, HOST, "Content-Type: text/plain"}}) do ok(post("{}", c[2], c[3] or "X: 1", c[4] or "Y: 1"):find("^HTTP/1.1 " .. c[1] .. " "), c[1]) end; eq(got, nil); r = post("boom", HOST, JSON); ok(r:find("^HTTP/1.1 500 ") and not r:find("secret", 1, true))
+	for _, m in ipairs({"GET", "DELETE"}) do r = H.answer(m .. " /mcp HTTP/1.1\r\n" .. HOST .. "\r\n\r\n", web); ok(r:find("^HTTP/1.1 405 ") and r:find("\r\nAllow: POST\r\n", 1, true), r) end; web.mcp = function() return 200, "{}", {["X-Bad\r\nEvil"] = "1", ["X-Ok"] = "a\r\nb"} end; r = post("{}", HOST, JSON); ok(not r:find("Evil", 1, true) or r:find("^HTTP/1.1 500 ")); ok(not r:find("\r\nb", 1, true))
+end)
+end

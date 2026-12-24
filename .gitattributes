@@ -1,0 +1,6 @@
+# Kept out of release archives (ContentDB builds them with git archive).
+.*          export-ignore
+CONTRIBUTING.md export-ignore
+docs        export-ignore
+tests       export-ignore
+tools       export-ignore

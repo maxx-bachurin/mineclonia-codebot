@@ -1,0 +1,658 @@
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -710,10 +710,15 @@
+ 	endif()
+ 
+ 	list(SORT client_SRCS)
++	set(CODEBOT_WORKER_MAC_SOURCE "")
++	if(APPLE AND USE_LUAJIT)
++		set(CODEBOT_WORKER_MAC_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/codebot_worker_mac.cpp")
++	endif()
+ 	target_sources(${PROJECT_NAME} PRIVATE
+ 		$<TARGET_OBJECTS:EngineCommon>
+ 		${client_SRCS}
+ 		${extra_windows_SRCS}
++		${CODEBOT_WORKER_MAC_SOURCE}
+ 	)
+ 
+ 	target_link_libraries(
+@@ -744,6 +749,11 @@
+ 			ENABLE_EXPORTS 1
+ 		)
+ 	endif()
++	if(APPLE AND USE_LUAJIT)
++		target_compile_definitions(${PROJECT_NAME} PRIVATE CODEBOT_MAC_WORKER=1)
++		set_target_properties(${PROJECT_NAME} PROPERTIES ENABLE_EXPORTS 1)
++		set_property(TARGET ${PROJECT_NAME} APPEND_STRING PROPERTY LINK_FLAGS " -Wl,-export_dynamic")
++	endif()
+ 
+ 	if(USE_GETTEXT)
+ 		target_link_libraries(
+--- a/src/porting.cpp
++++ b/src/porting.cpp
+@@ -611,9 +611,15 @@
+ 	if (user_path_env) {
+ 		path_user = std::move(user_path_env.value());
+ 	} else {
++#if defined(CODEBOT_MAC_WORKER) && (defined(__arm64__) || defined(__aarch64__))
++		// Experimental Codebot build: use a separate default profile.
++		path_user = std::string(getHomeOrFail())
++			+ "/Library/Application Support/" "Luanti-Codebot";
++#else
+ 		// TODO: luanti with migration
+ 		path_user = std::string(getHomeOrFail())
+ 			+ "/Library/Application Support/" "minetest";
++#endif
+ 	}
+ 	return true;
+ }
+@@ -732,6 +738,9 @@
+ 	sanity_check(!path_cache.empty());
+ #  elif defined(_WIN32)
+ 	path_cache = path_user + DIR_DELIM "cache";
++#  elif defined(CODEBOT_MAC_WORKER) && (defined(__arm64__) || defined(__aarch64__))
++	// Experimental Codebot build: keep the cache inside its isolated profile.
++	path_cache = path_user + DIR_DELIM "cache";
+ #  else
+ 	// First try $XDG_CACHE_HOME/PROJECT_NAME
+ 	const char *cache_dir = getenv("XDG_CACHE_HOME");
+--- /dev/null
++++ b/src/codebot_worker_mac.cpp
+@@ -0,0 +1,597 @@
++// SPDX-License-Identifier: LGPL-2.1-or-later
++// Experimental Apple Silicon (macOS arm64) bridge for the in-process Codebot worker.
++// Only narrow, versioned C functions are exported to the trusted mod LuaJIT FFI.
++
++#if defined(__APPLE__) && (defined(__arm64__) || defined(__aarch64__))
++
++#include <algorithm>
++#include <cerrno>
++#include <chrono>
++#include <condition_variable>
++#include <cstdint>
++#include <cstring>
++#include <fcntl.h>
++#include <memory>
++#include <mutex>
++#include <pthread.h>
++#include <string>
++#include <string_view>
++#include <sys/stat.h>
++#include <unistd.h>
++#include <unordered_map>
++#include <vector>
++
++extern "C" {
++#include <lua.h>
++#include <lauxlib.h>
++#include <lualib.h>
++}
++
++#include "porting.h"
++#include "util/base64.h"
++#include "util/hashing.h"
++#include <zlib.h>
++
++#define CB_EXPORT extern "C" __attribute__((visibility("default"))) __attribute__((used))
++
++namespace {
++
++constexpr uint32_t ABI_VERSION = 0x00010000u;
++constexpr uint64_t MAX_SCRIPT_BYTES = 4u * 1024u * 1024u;
++constexpr uint64_t MAX_CODEC_INPUT = 16u * 1024u * 1024u;
++constexpr uint32_t MAX_CHANNEL_CAPACITY = 1024u * 1024u;
++constexpr uint32_t MAX_WAIT_MS = 1000u;
++constexpr uint32_t MAX_JOIN_MS = 10000u;
++constexpr const char *WORKER_ENTRY_KEY = "__codebot_worker_mac_entry";
++
++struct Channel {
++	size_t capacity = 0;
++	size_t head = 0;
++	size_t size = 0;
++	bool write_closed = false;
++	std::vector<uint8_t> buffer;
++};
++
++struct ThreadEntry {
++	pthread_t thread{};
++	lua_State *state = nullptr;
++	std::mutex mutex;
++	std::condition_variable cv;
++	bool finished = false;
++};
++
++struct SharedState {
++	std::mutex channel_mutex;
++	std::condition_variable channel_cv;
++	std::unordered_map<uint32_t, std::unique_ptr<Channel>> channels;
++	uint32_t next_channel = 1;
++
++	std::mutex thread_mutex;
++	std::unordered_map<uint64_t, std::shared_ptr<ThreadEntry>> threads;
++	uint64_t next_thread = 1;
++};
++
++// Never destroyed: a timed-out shutdown can leave a live worker thread behind.
++SharedState &shared_state()
++{
++	static SharedState *state = new SharedState();
++	return *state;
++}
++
++bool channel_ready(const Channel &ch)
++{
++	return ch.size > 0 || ch.write_closed;
++}
++
++bool read_bounded_file(const char *path, std::string &out)
++{
++	if (!path || !*path)
++		return false;
++	int fd = ::open(path, O_RDONLY);
++	if (fd < 0)
++		return false;
++	struct FdCloser {
++		int fd;
++		~FdCloser() { if (fd >= 0) ::close(fd); }
++	} closer{fd};
++	struct stat st;
++	if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0
++			|| static_cast<uint64_t>(st.st_size) > MAX_SCRIPT_BYTES)
++		return false;
++	out.resize(static_cast<size_t>(st.st_size));
++	size_t done = 0;
++	while (done < out.size()) {
++		size_t chunk = std::min<size_t>(out.size() - done, 1024u * 1024u);
++		ssize_t got = ::read(fd, out.data() + done, chunk);
++		if (got > 0) {
++			done += static_cast<size_t>(got);
++		} else if (got < 0 && errno == EINTR) {
++			continue;
++		} else {
++			return false;
++		}
++	}
++	return true;
++}
++
++void *worker_thread_main(void *raw)
++{
++	auto *entry = static_cast<ThreadEntry*>(raw);
++	lua_State *state = entry ? entry->state : nullptr;
++	try {
++		if (state) {
++			lua_getfield(state, LUA_REGISTRYINDEX, WORKER_ENTRY_KEY);
++			if (lua_type(state, -1) == LUA_TFUNCTION) {
++				if (lua_pcall(state, 0, 0, 0) != 0)
++					lua_pop(state, 1);
++			} else {
++				lua_pop(state, 1);
++			}
++			lua_pushnil(state);
++			lua_setfield(state, LUA_REGISTRYINDEX, WORKER_ENTRY_KEY);
++		}
++	} catch (...) {
++		// The worker entry handles its own Lua errors; never let an exception leave the thread.
++	}
++	if (entry) {
++		try {
++			std::lock_guard<std::mutex> lock(entry->mutex);
++			entry->finished = true;
++			entry->cv.notify_all();
++		} catch (...) {}
++	}
++	return nullptr;
++}
++
++} // namespace
++
++CB_EXPORT uint32_t codebot_worker_mac_v1_abi(void)
++{
++	return ABI_VERSION;
++}
++
++CB_EXPORT void *codebot_worker_mac_v1_lua_newstate(void)
++{
++	try {
++		return luaL_newstate();
++	} catch (...) {
++		return nullptr;
++	}
++}
++
++CB_EXPORT void codebot_worker_mac_v1_lua_openlibs(void *L)
++{
++	try {
++		if (L)
++			luaL_openlibs(static_cast<lua_State*>(L));
++	} catch (...) {}
++}
++
++CB_EXPORT int32_t codebot_worker_mac_v1_lua_loadfile(void *L, const char *utf8_path)
++{
++	if (!L || !utf8_path)
++		return LUA_ERRFILE;
++	try {
++		auto *state = static_cast<lua_State*>(L);
++		std::string data;
++		if (!read_bounded_file(utf8_path, data)) {
++			lua_pushstring(state, "cannot read worker script");
++			return LUA_ERRFILE;
++		}
++		std::string name = "@";
++		name += utf8_path;
++		return luaL_loadbuffer(state, data.data(), data.size(), name.c_str());
++	} catch (...) {
++		return LUA_ERRFILE;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_mac_v1_lua_checkstack(void *L, int32_t extra)
++{
++	if (!L || extra < 0 || extra > 100000)
++		return 0;
++	try {
++		return lua_checkstack(static_cast<lua_State*>(L), extra) ? 1 : 0;
++	} catch (...) {
++		return 0;
++	}
++}
++
++CB_EXPORT void codebot_worker_mac_v1_lua_pushlstring(void *L, const uint8_t *data, uint64_t len)
++{
++	if (!L || (len > 0 && !data) || len > static_cast<uint64_t>(SIZE_MAX))
++		return;
++	try {
++		lua_pushlstring(static_cast<lua_State*>(L),
++				reinterpret_cast<const char*>(data), static_cast<size_t>(len));
++	} catch (...) {}
++}
++
++CB_EXPORT int32_t codebot_worker_mac_v1_lua_pcall(void *L, int32_t nargs, int32_t nresults, int32_t errfunc)
++{
++	if (!L || nargs < 0 || nresults < 0)
++		return LUA_ERRRUN;
++	try {
++		return lua_pcall(static_cast<lua_State*>(L), nargs, nresults, errfunc);
++	} catch (...) {
++		return LUA_ERRRUN;
++	}
++}
++
++CB_EXPORT const uint8_t *codebot_worker_mac_v1_lua_tolstring(void *L, int32_t idx, uint64_t *out_len)
++{
++	if (out_len)
++		*out_len = 0;
++	if (!L || !out_len)
++		return nullptr;
++	try {
++		size_t len = 0;
++		const char *ptr = lua_tolstring(static_cast<lua_State*>(L), idx, &len);
++		if (!ptr)
++			return nullptr;
++		*out_len = static_cast<uint64_t>(len);
++		return reinterpret_cast<const uint8_t*>(ptr);
++	} catch (...) {
++		return nullptr;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_mac_v1_lua_store_function(void *L)
++{
++	if (!L)
++		return -1;
++	try {
++		auto *state = static_cast<lua_State*>(L);
++		if (lua_type(state, -1) != LUA_TFUNCTION) {
++			lua_pop(state, 1);
++			return -1;
++		}
++		lua_setfield(state, LUA_REGISTRYINDEX, WORKER_ENTRY_KEY);
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT void codebot_worker_mac_v1_lua_close(void *L)
++{
++	if (!L)
++		return;
++	try {
++		lua_close(static_cast<lua_State*>(L));
++	} catch (...) {}
++}
++
++CB_EXPORT int32_t codebot_worker_mac_v1_channel_create(uint32_t capacity, uint32_t *out_id)
++{
++	if (!out_id || capacity == 0 || capacity > MAX_CHANNEL_CAPACITY)
++		return -1;
++	*out_id = 0;
++	try {
++		auto ch = std::make_unique<Channel>();
++		ch->capacity = capacity;
++		ch->buffer.resize(capacity);
++		auto &S = shared_state();
++		std::lock_guard<std::mutex> lock(S.channel_mutex);
++		uint32_t id = S.next_channel++;
++		if (id == 0) id = S.next_channel++;
++		S.channels.emplace(id, std::move(ch));
++		*out_id = id;
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_mac_v1_channel_write(uint32_t id, const uint8_t *src,
++		uint64_t len, uint64_t *out_written)
++{
++	if (!out_written || (len > 0 && !src))
++		return -1;
++	*out_written = 0;
++	try {
++		auto &S = shared_state();
++		std::lock_guard<std::mutex> lock(S.channel_mutex);
++		auto it = S.channels.find(id);
++		if (it == S.channels.end())
++			return -1;
++		Channel &ch = *it->second;
++		if (ch.write_closed)
++			return -1;
++		size_t free_space = ch.capacity - ch.size;
++		size_t n = static_cast<size_t>(std::min<uint64_t>(len, free_space));
++		if (n > 0) {
++			size_t tail = (ch.head + ch.size) % ch.capacity;
++			size_t first = std::min(n, ch.capacity - tail);
++			std::memcpy(ch.buffer.data() + tail, src, first);
++			if (n > first)
++				std::memcpy(ch.buffer.data(), src + first, n - first);
++			ch.size += n;
++			S.channel_cv.notify_all();
++		}
++		*out_written = static_cast<uint64_t>(n);
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_mac_v1_channel_read(uint32_t id, uint8_t *dst,
++		uint64_t cap, uint64_t *out_read)
++{
++	if (!out_read || cap == 0 || !dst)
++		return -1;
++	*out_read = 0;
++	try {
++		auto &S = shared_state();
++		std::lock_guard<std::mutex> lock(S.channel_mutex);
++		auto it = S.channels.find(id);
++		if (it == S.channels.end())
++			return -1;
++		Channel &ch = *it->second;
++		if (ch.size == 0)
++			return ch.write_closed ? 2 : 0;
++		size_t n = static_cast<size_t>(std::min<uint64_t>(cap, ch.size));
++		size_t first = std::min(n, ch.capacity - ch.head);
++		std::memcpy(dst, ch.buffer.data() + ch.head, first);
++		if (n > first)
++			std::memcpy(dst + first, ch.buffer.data(), n - first);
++		ch.head = (ch.head + n) % ch.capacity;
++		ch.size -= n;
++		*out_read = static_cast<uint64_t>(n);
++		S.channel_cv.notify_all();
++		return 1;
++	} catch (...) {
++		return -1;
++	}
++}
++
++CB_EXPORT void codebot_worker_mac_v1_channel_close_write(uint32_t id)
++{
++	try {
++		auto &S = shared_state();
++		std::lock_guard<std::mutex> lock(S.channel_mutex);
++		auto it = S.channels.find(id);
++		if (it != S.channels.end()) {
++			it->second->write_closed = true;
++			S.channel_cv.notify_all();
++		}
++	} catch (...) {}
++}
++
++CB_EXPORT void codebot_worker_mac_v1_channel_destroy(uint32_t id)
++{
++	try {
++		auto &S = shared_state();
++		std::lock_guard<std::mutex> lock(S.channel_mutex);
++		S.channels.erase(id);
++		S.channel_cv.notify_all();
++	} catch (...) {}
++}
++
++CB_EXPORT int32_t codebot_worker_mac_v1_wait(uint32_t data_id, uint32_t ctrl_id,
++		uint32_t timeout_ms)
++{
++	if (data_id == 0 || ctrl_id == 0)
++		return -1;
++	uint32_t limited = std::min(timeout_ms, MAX_WAIT_MS);
++	try {
++		auto &S = shared_state();
++		std::unique_lock<std::mutex> lock(S.channel_mutex);
++		auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(limited);
++		for (;;) {
++			auto di = S.channels.find(data_id);
++			auto ci = S.channels.find(ctrl_id);
++			if (di == S.channels.end() || ci == S.channels.end())
++				return -1;
++			int32_t mask = 0;
++			if (channel_ready(*di->second)) mask |= 1;
++			if (channel_ready(*ci->second)) mask |= 2;
++			if (mask != 0 || limited == 0)
++				return mask;
++			if (std::chrono::steady_clock::now() >= deadline)
++				return 0;
++			S.channel_cv.wait_until(lock, deadline);
++		}
++	} catch (...) {
++		return -1;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_mac_v1_thread_start(void *L, uint64_t *out_id)
++{
++	if (!L || !out_id)
++		return -1;
++	*out_id = 0;
++	try {
++		auto *state = static_cast<lua_State*>(L);
++		lua_getfield(state, LUA_REGISTRYINDEX, WORKER_ENTRY_KEY);
++		bool has_entry = lua_type(state, -1) == LUA_TFUNCTION;
++		lua_pop(state, 1);
++		if (!has_entry)
++			return -1;
++		auto &S = shared_state();
++		std::lock_guard<std::mutex> lock(S.thread_mutex);
++		uint64_t id = S.next_thread++;
++		if (id == 0) id = S.next_thread++;
++		auto entry = std::make_shared<ThreadEntry>();
++		entry->state = state;
++		auto inserted = S.threads.emplace(id, entry);
++		if (!inserted.second)
++			return -2;
++		int rc = pthread_create(&entry->thread, nullptr, worker_thread_main, entry.get());
++		if (rc != 0) {
++			S.threads.erase(inserted.first);
++			return -2;
++		}
++		*out_id = id;
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_mac_v1_thread_join(uint64_t id, uint32_t timeout_ms)
++{
++	if (id == 0)
++		return -1;
++	uint32_t limited = std::min(timeout_ms, MAX_JOIN_MS);
++	try {
++		auto &S = shared_state();
++		std::shared_ptr<ThreadEntry> entry;
++		{
++			std::lock_guard<std::mutex> lock(S.thread_mutex);
++			auto it = S.threads.find(id);
++			if (it == S.threads.end())
++				return -1;
++			entry = it->second;
++		}
++		bool finished = false;
++		{
++			std::unique_lock<std::mutex> lock(entry->mutex);
++			if (limited == 0) {
++				finished = entry->finished;
++			} else {
++				auto deadline = std::chrono::steady_clock::now()
++					+ std::chrono::milliseconds(limited);
++				finished = entry->cv.wait_until(lock, deadline,
++					[&entry] { return entry->finished; });
++			}
++		}
++		if (!finished)
++			return 1;
++		std::lock_guard<std::mutex> lock(S.thread_mutex);
++		auto it = S.threads.find(id);
++		if (it == S.threads.end() || it->second != entry)
++			return -1;
++		int rc = pthread_join(entry->thread, nullptr);
++		if (rc != 0)
++			return -2;
++		S.threads.erase(it);
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT uint64_t codebot_worker_mac_v1_monotonic_us(void)
++{
++	try {
++		return static_cast<uint64_t>(porting::getTimeUs());
++	} catch (...) {
++		return 0;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_mac_v1_sha1(const uint8_t *data, uint64_t len, uint8_t *out20)
++{
++	if (!out20 || (len > 0 && !data) || len > MAX_CODEC_INPUT)
++		return -1;
++	try {
++		std::string digest = hashing::sha1(std::string_view(
++				reinterpret_cast<const char*>(data), static_cast<size_t>(len)));
++		if (digest.size() != 20)
++			return -2;
++		std::memcpy(out20, digest.data(), 20);
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_mac_v1_base64_encode(const uint8_t *src, uint64_t len,
++		uint8_t *dst, uint64_t cap, uint64_t *out_len)
++{
++	if (out_len) *out_len = 0;
++	if (!out_len || (len > 0 && !src) || len > MAX_CODEC_INPUT || (cap > 0 && !dst))
++		return -1;
++	try {
++		std::string encoded = base64_encode(std::string_view(
++				reinterpret_cast<const char*>(src), static_cast<size_t>(len)));
++		while (encoded.size() % 4 != 0)
++			encoded.push_back('=');
++		if (encoded.size() > cap)
++			return 1;
++		if (!encoded.empty())
++			std::memcpy(dst, encoded.data(), encoded.size());
++		*out_len = static_cast<uint64_t>(encoded.size());
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_mac_v1_base64_decode(const uint8_t *src, uint64_t len,
++		uint8_t *dst, uint64_t cap, uint64_t *out_len)
++{
++	if (out_len) *out_len = 0;
++	if (!out_len || (len > 0 && !src) || len > MAX_CODEC_INPUT || (cap > 0 && !dst))
++		return -1;
++	try {
++		std::string_view input(reinterpret_cast<const char*>(src), static_cast<size_t>(len));
++		if (!base64_is_valid(input))
++			return -2;
++		std::string decoded = base64_decode(input);
++		if (decoded.size() > cap)
++			return 1;
++		if (!decoded.empty())
++			std::memcpy(dst, decoded.data(), decoded.size());
++		*out_len = static_cast<uint64_t>(decoded.size());
++		return 0;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT uint64_t codebot_worker_mac_v1_compress_bound(uint64_t len)
++{
++	if (len > MAX_CODEC_INPUT)
++		return 0;
++	try {
++		return static_cast<uint64_t>(compressBound(static_cast<uLong>(len)));
++	} catch (...) {
++		return 0;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_mac_v1_compress(const uint8_t *src, uint64_t src_len,
++		uint8_t *dst, uint64_t dst_cap, uint64_t *out_len)
++{
++	if (out_len) *out_len = 0;
++	if (!out_len || (src_len > 0 && !src) || src_len > MAX_CODEC_INPUT
++			|| dst_cap == 0 || !dst || dst_cap > 0xffffffffULL)
++		return -1;
++	try {
++		uLongf dest_len = static_cast<uLongf>(dst_cap);
++		int rc = compress2(dst, &dest_len, src, static_cast<uLong>(src_len), 6);
++		if (rc == Z_OK) {
++			*out_len = static_cast<uint64_t>(dest_len);
++			return 0;
++		}
++		return rc == Z_BUF_ERROR ? 1 : -2;
++	} catch (...) {
++		return -2;
++	}
++}
++
++CB_EXPORT int32_t codebot_worker_mac_v1_uncompress(const uint8_t *src, uint64_t src_len,
++		uint8_t *dst, uint64_t dst_cap, uint64_t *out_len)
++{
++	if (out_len) *out_len = 0;
++	if (!out_len || (src_len > 0 && !src) || src_len > MAX_CODEC_INPUT
++			|| dst_cap == 0 || !dst || dst_cap > 0xffffffffULL)
++		return -1;
++	try {
++		uLongf dest_len = static_cast<uLongf>(dst_cap);
++		int rc = uncompress(dst, &dest_len, src, static_cast<uLong>(src_len));
++		if (rc == Z_OK) {
++			*out_len = static_cast<uint64_t>(dest_len);
++			return 0;
++		}
++		return rc == Z_BUF_ERROR ? 1 : -2;
++	} catch (...) {
++		return -2;
++	}
++}
++
++#endif // __APPLE__ && arm64

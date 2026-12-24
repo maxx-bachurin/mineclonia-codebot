@@ -1,0 +1,12 @@
+# textdomain: codebot
+A number. Put it where a block asks how many.=Um número de teste. Coloque-o onde um bloco pergunta quantos.
+Actions=Ações
+Close=Fechar
+Error=Erro
+Invalid value.=Valor inválido.
+Paused=Pausado
+The bot goes this many steps. One step is one block of the world. If something is in the way, it stops.=O bot de teste anda tantos passos. Um passo é um bloco do mundo. Se algo estiver no caminho, ele para.
+The program is not valid.=O programa não é válido.
+Your program begins here. Hang blocks under it. The bot does them one after the other, from top to bottom.=Seu programa de teste começa aqui. Pendure blocos abaixo. O bot faz um após o outro, de cima para baixo.
+move {dir} {n}=mover {dir} {n}
+forward=para frente

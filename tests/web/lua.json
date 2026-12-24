@@ -1,0 +1,6300 @@
+[
+{
+"name": "empty",
+"program": {
+"version": 1,
+"body": []
+},
+"text": ""
+},
+{
+"name": "every block",
+"program": {
+"version": 1,
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "turn",
+"fields": {
+"side": "left"
+}
+},
+{
+"type": "face",
+"fields": {
+"compass": "north"
+}
+},
+{
+"type": "come"
+},
+{
+"type": "approach",
+"fields": {
+"target": "mobs"
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+},
+{
+"type": "place",
+"fields": {
+"dir": "forward"
+}
+},
+{
+"type": "collect"
+},
+{
+"type": "drop",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "select",
+"args": {
+"slot": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "attack",
+"fields": {
+"target": "mobs"
+}
+},
+{
+"type": "till",
+"fields": {
+"dir": "down"
+}
+},
+{
+"type": "put",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "take",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"fields": {
+"value": "Hello"
+},
+"type": "text"
+}
+}
+},
+{
+"type": "wait",
+"args": {
+"sec": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": []
+},
+{
+"type": "forever",
+"body": []
+},
+{
+"type": "while",
+"args": {
+"cond": {
+"fields": {
+"value": "true"
+},
+"type": "bool"
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"fields": {
+"value": "true"
+},
+"type": "bool"
+}
+},
+"body": []
+},
+{
+"type": "if_else",
+"args": {
+"cond": {
+"fields": {
+"value": "true"
+},
+"type": "bool"
+}
+},
+"body": [],
+"else_body": []
+},
+{
+"type": "stop"
+},
+{
+"type": "set_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"value": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+},
+{
+"type": "change_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"by": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "num",
+"fields": {
+"value": 0
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": ""
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "item",
+"fields": {
+"value": ""
+}
+}
+}
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "bool",
+"fields": {
+"value": "true"
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "detect",
+"fields": {
+"dir": "forward"
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "block_is",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"item": {
+"fields": {
+"value": "mcl_core:stone"
+},
+"type": "item"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "inspect",
+"fields": {
+"dir": "forward"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "count",
+"args": {
+"slot": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "coord",
+"fields": {
+"axis": "x"
+}
+}
+}
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "last_ok"
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "near",
+"fields": {
+"target": "mobs"
+},
+"args": {
+"dist": {
+"fields": {
+"value": 5
+},
+"type": "num"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "health"
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "arith",
+"fields": {
+"op": "+"
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+}
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "compare",
+"fields": {
+"op": "="
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "logic",
+"fields": {
+"op": "and"
+},
+"args": {
+"a": {
+"fields": {
+"value": "true"
+},
+"type": "bool"
+},
+"b": {
+"fields": {
+"value": "true"
+},
+"type": "bool"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "not",
+"args": {
+"a": {
+"fields": {
+"value": "true"
+},
+"type": "bool"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "random",
+"args": {
+"a": {
+"fields": {
+"value": 1
+},
+"type": "num"
+},
+"b": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "get_var",
+"fields": {
+"name": "x"
+}
+}
+}
+}
+]
+},
+"text": "bot.move(\"forward\", 1)\nbot.turn(\"left\")\nbot.face(\"north\")\nbot.come()\nbot.approach(\"mobs\")\nbot.dig(\"forward\")\nbot.place(\"forward\")\nbot.collect()\nbot.drop(\"forward\", 1)\nbot.select(1)\nbot.attack(\"mobs\")\nbot.till(\"down\")\nbot.put(\"forward\", 1)\nbot.take(\"forward\", 1)\nbot.say(\"Hello\")\nbot.wait(1)\nfor _ = 1, 10 do\nend\nwhile true do\nend\nwhile true do\nend\nif true then\nend\nif true then\nelse\nend\nbot.stop()\nx = 0\nx = x + 1\nbot.say(0)\nbot.say(\"\")\nbot.say(\"\")\nif true then\nend\nif bot.detect(\"forward\") then\nend\nif bot.block_is(\"forward\", \"mcl_core:stone\") then\nend\nbot.say(bot.inspect(\"forward\"))\nbot.say(bot.count(1))\nbot.say(bot.coord(\"x\"))\nif bot.last_ok() then\nend\nif bot.near(\"mobs\", 5) then\nend\nbot.say(bot.health())\nbot.say(0 + 0)\nif 0 == 0 then\nend\nif true and true then\nend\nif not true then\nend\nbot.say(math.random(1, 10))\nbot.say(x)"
+},
+{
+"name": "every value",
+"program": {
+"version": 1,
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "move",
+"fields": {
+"dir": "back"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "move",
+"fields": {
+"dir": "left"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "move",
+"fields": {
+"dir": "right"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "move",
+"fields": {
+"dir": "up"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "move",
+"fields": {
+"dir": "down"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "turn",
+"fields": {
+"side": "left"
+}
+},
+{
+"type": "turn",
+"fields": {
+"side": "right"
+}
+},
+{
+"type": "face",
+"fields": {
+"compass": "north"
+}
+},
+{
+"type": "face",
+"fields": {
+"compass": "east"
+}
+},
+{
+"type": "face",
+"fields": {
+"compass": "south"
+}
+},
+{
+"type": "face",
+"fields": {
+"compass": "west"
+}
+},
+{
+"type": "approach",
+"fields": {
+"target": "mobs"
+}
+},
+{
+"type": "approach",
+"fields": {
+"target": "players"
+}
+},
+{
+"type": "approach",
+"fields": {
+"target": "owner"
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "back"
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "left"
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "right"
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "up"
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "down"
+}
+},
+{
+"type": "place",
+"fields": {
+"dir": "forward"
+}
+},
+{
+"type": "place",
+"fields": {
+"dir": "back"
+}
+},
+{
+"type": "place",
+"fields": {
+"dir": "left"
+}
+},
+{
+"type": "place",
+"fields": {
+"dir": "right"
+}
+},
+{
+"type": "place",
+"fields": {
+"dir": "up"
+}
+},
+{
+"type": "place",
+"fields": {
+"dir": "down"
+}
+},
+{
+"type": "drop",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "drop",
+"fields": {
+"dir": "back"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "drop",
+"fields": {
+"dir": "left"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "drop",
+"fields": {
+"dir": "right"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "drop",
+"fields": {
+"dir": "up"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "drop",
+"fields": {
+"dir": "down"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "attack",
+"fields": {
+"target": "mobs"
+}
+},
+{
+"type": "attack",
+"fields": {
+"target": "players"
+}
+},
+{
+"type": "attack",
+"fields": {
+"target": "owner"
+}
+},
+{
+"type": "till",
+"fields": {
+"dir": "forward"
+}
+},
+{
+"type": "till",
+"fields": {
+"dir": "back"
+}
+},
+{
+"type": "till",
+"fields": {
+"dir": "left"
+}
+},
+{
+"type": "till",
+"fields": {
+"dir": "right"
+}
+},
+{
+"type": "till",
+"fields": {
+"dir": "up"
+}
+},
+{
+"type": "till",
+"fields": {
+"dir": "down"
+}
+},
+{
+"type": "put",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "put",
+"fields": {
+"dir": "back"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "put",
+"fields": {
+"dir": "left"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "put",
+"fields": {
+"dir": "right"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "put",
+"fields": {
+"dir": "up"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "put",
+"fields": {
+"dir": "down"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "take",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "take",
+"fields": {
+"dir": "back"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "take",
+"fields": {
+"dir": "left"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "take",
+"fields": {
+"dir": "right"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "take",
+"fields": {
+"dir": "up"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "take",
+"fields": {
+"dir": "down"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "bool",
+"fields": {
+"value": "true"
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "bool",
+"fields": {
+"value": "false"
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "detect",
+"fields": {
+"dir": "forward"
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "detect",
+"fields": {
+"dir": "back"
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "detect",
+"fields": {
+"dir": "left"
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "detect",
+"fields": {
+"dir": "right"
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "detect",
+"fields": {
+"dir": "up"
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "detect",
+"fields": {
+"dir": "down"
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "block_is",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"item": {
+"fields": {
+"value": "mcl_core:stone"
+},
+"type": "item"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "block_is",
+"fields": {
+"dir": "back"
+},
+"args": {
+"item": {
+"fields": {
+"value": "mcl_core:stone"
+},
+"type": "item"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "block_is",
+"fields": {
+"dir": "left"
+},
+"args": {
+"item": {
+"fields": {
+"value": "mcl_core:stone"
+},
+"type": "item"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "block_is",
+"fields": {
+"dir": "right"
+},
+"args": {
+"item": {
+"fields": {
+"value": "mcl_core:stone"
+},
+"type": "item"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "block_is",
+"fields": {
+"dir": "up"
+},
+"args": {
+"item": {
+"fields": {
+"value": "mcl_core:stone"
+},
+"type": "item"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "block_is",
+"fields": {
+"dir": "down"
+},
+"args": {
+"item": {
+"fields": {
+"value": "mcl_core:stone"
+},
+"type": "item"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "inspect",
+"fields": {
+"dir": "forward"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "inspect",
+"fields": {
+"dir": "back"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "inspect",
+"fields": {
+"dir": "left"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "inspect",
+"fields": {
+"dir": "right"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "inspect",
+"fields": {
+"dir": "up"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "inspect",
+"fields": {
+"dir": "down"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "coord",
+"fields": {
+"axis": "x"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "coord",
+"fields": {
+"axis": "y"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "coord",
+"fields": {
+"axis": "z"
+}
+}
+}
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "near",
+"fields": {
+"target": "mobs"
+},
+"args": {
+"dist": {
+"fields": {
+"value": 5
+},
+"type": "num"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "near",
+"fields": {
+"target": "players"
+},
+"args": {
+"dist": {
+"fields": {
+"value": 5
+},
+"type": "num"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "near",
+"fields": {
+"target": "owner"
+},
+"args": {
+"dist": {
+"fields": {
+"value": 5
+},
+"type": "num"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "arith",
+"fields": {
+"op": "+"
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "arith",
+"fields": {
+"op": "-"
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "arith",
+"fields": {
+"op": "*"
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "arith",
+"fields": {
+"op": "/"
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "arith",
+"fields": {
+"op": "%"
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+}
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "compare",
+"fields": {
+"op": "="
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "compare",
+"fields": {
+"op": "~="
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "compare",
+"fields": {
+"op": "<"
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "compare",
+"fields": {
+"op": ">"
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "compare",
+"fields": {
+"op": "<="
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "compare",
+"fields": {
+"op": ">="
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "logic",
+"fields": {
+"op": "and"
+},
+"args": {
+"a": {
+"fields": {
+"value": "true"
+},
+"type": "bool"
+},
+"b": {
+"fields": {
+"value": "true"
+},
+"type": "bool"
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "logic",
+"fields": {
+"op": "or"
+},
+"args": {
+"a": {
+"fields": {
+"value": "true"
+},
+"type": "bool"
+},
+"b": {
+"fields": {
+"value": "true"
+},
+"type": "bool"
+}
+}
+}
+},
+"body": []
+}
+]
+},
+"text": "bot.move(\"forward\", 1)\nbot.move(\"back\", 1)\nbot.move(\"left\", 1)\nbot.move(\"right\", 1)\nbot.move(\"up\", 1)\nbot.move(\"down\", 1)\nbot.turn(\"left\")\nbot.turn(\"right\")\nbot.face(\"north\")\nbot.face(\"east\")\nbot.face(\"south\")\nbot.face(\"west\")\nbot.approach(\"mobs\")\nbot.approach(\"players\")\nbot.approach(\"owner\")\nbot.dig(\"forward\")\nbot.dig(\"back\")\nbot.dig(\"left\")\nbot.dig(\"right\")\nbot.dig(\"up\")\nbot.dig(\"down\")\nbot.place(\"forward\")\nbot.place(\"back\")\nbot.place(\"left\")\nbot.place(\"right\")\nbot.place(\"up\")\nbot.place(\"down\")\nbot.drop(\"forward\", 1)\nbot.drop(\"back\", 1)\nbot.drop(\"left\", 1)\nbot.drop(\"right\", 1)\nbot.drop(\"up\", 1)\nbot.drop(\"down\", 1)\nbot.attack(\"mobs\")\nbot.attack(\"players\")\nbot.attack(\"owner\")\nbot.till(\"forward\")\nbot.till(\"back\")\nbot.till(\"left\")\nbot.till(\"right\")\nbot.till(\"up\")\nbot.till(\"down\")\nbot.put(\"forward\", 1)\nbot.put(\"back\", 1)\nbot.put(\"left\", 1)\nbot.put(\"right\", 1)\nbot.put(\"up\", 1)\nbot.put(\"down\", 1)\nbot.take(\"forward\", 1)\nbot.take(\"back\", 1)\nbot.take(\"left\", 1)\nbot.take(\"right\", 1)\nbot.take(\"up\", 1)\nbot.take(\"down\", 1)\nif true then\nend\nif false then\nend\nif bot.detect(\"forward\") then\nend\nif bot.detect(\"back\") then\nend\nif bot.detect(\"left\") then\nend\nif bot.detect(\"right\") then\nend\nif bot.detect(\"up\") then\nend\nif bot.detect(\"down\") then\nend\nif bot.block_is(\"forward\", \"mcl_core:stone\") then\nend\nif bot.block_is(\"back\", \"mcl_core:stone\") then\nend\nif bot.block_is(\"left\", \"mcl_core:stone\") then\nend\nif bot.block_is(\"right\", \"mcl_core:stone\") then\nend\nif bot.block_is(\"up\", \"mcl_core:stone\") then\nend\nif bot.block_is(\"down\", \"mcl_core:stone\") then\nend\nbot.say(bot.inspect(\"forward\"))\nbot.say(bot.inspect(\"back\"))\nbot.say(bot.inspect(\"left\"))\nbot.say(bot.inspect(\"right\"))\nbot.say(bot.inspect(\"up\"))\nbot.say(bot.inspect(\"down\"))\nbot.say(bot.coord(\"x\"))\nbot.say(bot.coord(\"y\"))\nbot.say(bot.coord(\"z\"))\nif bot.near(\"mobs\", 5) then\nend\nif bot.near(\"players\", 5) then\nend\nif bot.near(\"owner\", 5) then\nend\nbot.say(0 + 0)\nbot.say(0 - 0)\nbot.say(0 * 0)\nbot.say(0 / 0)\nbot.say(0 % 0)\nif 0 == 0 then\nend\nif 0 ~= 0 then\nend\nif 0 < 0 then\nend\nif 0 > 0 then\nend\nif 0 <= 0 then\nend\nif 0 >= 0 then\nend\nif true and true then\nend\nif true or true then\nend"
+},
+{
+"name": "nested",
+"program": {
+"version": 1,
+"body": [
+{
+"type": "repeat",
+"args": {
+"n": {
+"type": "count",
+"args": {
+"slot": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+}
+},
+"body": [
+{
+"type": "if_else",
+"args": {
+"cond": {
+"type": "logic",
+"fields": {
+"op": "or"
+},
+"args": {
+"a": {
+"type": "not",
+"args": {
+"a": {
+"type": "last_ok"
+}
+}
+},
+"b": {
+"type": "compare",
+"fields": {
+"op": "~="
+},
+"args": {
+"a": {
+"type": "inspect",
+"fields": {
+"dir": "forward"
+}
+},
+"b": {
+"type": "item",
+"fields": {
+"value": "mcl_core:dirt"
+}
+}
+}
+}
+}
+}
+},
+"body": [
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+},
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+}
+],
+"else_body": [
+{
+"type": "while",
+"args": {
+"cond": {
+"type": "near",
+"fields": {
+"target": "mobs"
+},
+"args": {
+"dist": {
+"fields": {
+"value": 5
+},
+"type": "num"
+}
+}
+}
+},
+"body": [
+{
+"type": "attack",
+"fields": {
+"target": "mobs"
+}
+}
+]
+}
+]
+}
+]
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "arith",
+"fields": {
+"op": "-"
+},
+"args": {
+"a": {
+"type": "arith",
+"fields": {
+"op": "+"
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"type": "arith",
+"fields": {
+"op": "%"
+},
+"args": {
+"a": {
+"type": "arith",
+"fields": {
+"op": "/"
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"type": "arith",
+"fields": {
+"op": "*"
+},
+"args": {
+"a": {
+"type": "arith",
+"fields": {
+"op": "-"
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"type": "arith",
+"fields": {
+"op": "+"
+},
+"args": {
+"a": {
+"type": "arith",
+"fields": {
+"op": "%"
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"type": "arith",
+"fields": {
+"op": "/"
+},
+"args": {
+"a": {
+"type": "arith",
+"fields": {
+"op": "*"
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"type": "arith",
+"fields": {
+"op": "-"
+},
+"args": {
+"a": {
+"type": "arith",
+"fields": {
+"op": "+"
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"type": "arith",
+"fields": {
+"op": "+"
+},
+"args": {
+"a": {
+"fields": {
+"value": 0
+},
+"type": "num"
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+}
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+}
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+}
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+}
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+}
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+}
+},
+"b": {
+"fields": {
+"value": 0
+},
+"type": "num"
+}
+}
+}
+}
+}
+]
+},
+"text": "for _ = 1, bot.count(1) do\n  if (not bot.last_ok()) or (bot.inspect(\"forward\") ~= \"mcl_core:dirt\") then\n    bot.dig(\"forward\")\n    bot.move(\"forward\", 1)\n  else\n    while bot.near(\"mobs\", 5) do\n      bot.attack(\"mobs\")\n    end\n  end\nend\nbot.say((0 + ((0 / ((0 - ((0 % ((0 * ((0 + (0 + 0)) - 0)) / 0)) + 0)) * 0)) % 0)) - 0)"
+},
+{
+"name": "texts",
+"program": {
+"version": 1,
+"body": [
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": ""
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": " "
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": "привет, мир"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": "a\"b\\c"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": "<b>&amp;</b><img src=x onerror=alert(1)>"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": "@1 %1 {dir}"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": "😀 日本語"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": "]button[0,0;1,1;a;b]"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": "null"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": "0"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": "%{BKY_X}"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя"
+}
+}
+}
+}
+]
+},
+"text": "bot.say(\"\")\nbot.say(\" \")\nbot.say(\"привет, мир\")\nbot.say(\"a\\\"b\\\\c\")\nbot.say(\"<b>&amp;</b><img src=x onerror=alert(1)>\")\nbot.say(\"@1 %1 {dir}\")\nbot.say(\"😀 日本語\")\nbot.say(\"]button[0,0;1,1;a;b]\")\nbot.say(\"null\")\nbot.say(\"0\")\nbot.say(\"%{BKY_X}\")\nbot.say(\"яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя\")"
+},
+{
+"name": "numbers",
+"program": {
+"version": 1,
+"body": [
+{
+"type": "wait",
+"args": {
+"sec": {
+"type": "num",
+"fields": {
+"value": 0
+}
+}
+}
+},
+{
+"type": "wait",
+"args": {
+"sec": {
+"type": "num",
+"fields": {
+"value": -1
+}
+}
+}
+},
+{
+"type": "wait",
+"args": {
+"sec": {
+"type": "num",
+"fields": {
+"value": 0.5
+}
+}
+}
+},
+{
+"type": "wait",
+"args": {
+"sec": {
+"type": "num",
+"fields": {
+"value": 1000000000.0
+}
+}
+}
+},
+{
+"type": "wait",
+"args": {
+"sec": {
+"type": "num",
+"fields": {
+"value": -1000000000.0
+}
+}
+}
+},
+{
+"type": "wait",
+"args": {
+"sec": {
+"type": "num",
+"fields": {
+"value": 1.25e-07
+}
+}
+}
+},
+{
+"type": "wait",
+"args": {
+"sec": {
+"type": "num",
+"fields": {
+"value": 123456.789
+}
+}
+}
+}
+]
+},
+"text": "bot.wait(0)\nbot.wait(-1)\nbot.wait(0.5)\nbot.wait(1000000000)\nbot.wait(-1000000000)\nbot.wait(1.25e-7)\nbot.wait(123456.789)"
+},
+{
+"name": "names",
+"program": {
+"version": 1,
+"body": [
+{
+"type": "set_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "x"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "счёт"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "счёт"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "a b"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "a b"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "%1"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "%1"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "new…"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "new…"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "%{BKY_DELETE_BLOCK}"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "%{BKY_DELETE_BLOCK}"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "---"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "---"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "separator"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "separator"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "__proto__"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "__proto__"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "constructor"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "constructor"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "<i>"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "<i>"
+}
+}
+}
+}
+]
+},
+"text": "x = x\nvar[\"счёт\"] = var[\"счёт\"]\nvar[\"a b\"] = var[\"a b\"]\nvar[\"%1\"] = var[\"%1\"]\nvar[\"new…\"] = var[\"new…\"]\nvar[\"%{BKY_DELETE_BLOCK}\"] = var[\"%{BKY_DELETE_BLOCK}\"]\nvar[\"---\"] = var[\"---\"]\nseparator = separator\n__proto__ = __proto__\nconstructor = constructor\nvar[\"<i>\"] = var[\"<i>\"]"
+},
+{
+"name": "items",
+"program": {
+"version": 1,
+"body": [
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "block_is",
+"fields": {
+"dir": "down"
+},
+"args": {
+"item": {
+"type": "item",
+"fields": {
+"value": ""
+}
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "block_is",
+"fields": {
+"dir": "down"
+},
+"args": {
+"item": {
+"type": "item",
+"fields": {
+"value": "mcl_core:stone"
+}
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "block_is",
+"fields": {
+"dir": "down"
+},
+"args": {
+"item": {
+"type": "item",
+"fields": {
+"value": "some_mod:unknown"
+}
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "block_is",
+"fields": {
+"dir": "down"
+},
+"args": {
+"item": {
+"type": "item",
+"fields": {
+"value": "group:wood"
+}
+}
+}
+}
+},
+"body": []
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "block_is",
+"fields": {
+"dir": "down"
+},
+"args": {
+"item": {
+"type": "item",
+"fields": {
+"value": "toString"
+}
+}
+}
+}
+},
+"body": []
+}
+]
+},
+"text": "if bot.block_is(\"down\", \"\") then\nend\nif bot.block_is(\"down\", \"mcl_core:stone\") then\nend\nif bot.block_is(\"down\", \"some_mod:unknown\") then\nend\nif bot.block_is(\"down\", \"group:wood\") then\nend\nif bot.block_is(\"down\", \"toString\") then\nend"
+},
+{
+"name": "any takes all",
+"program": {
+"version": 1,
+"body": [
+{
+"type": "set_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"value": {
+"type": "bool",
+"fields": {
+"value": "false"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"value": {
+"type": "item",
+"fields": {
+"value": "mcl_core:apple"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"value": {
+"type": "text",
+"fields": {
+"value": "5"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"value": {
+"type": "num",
+"fields": {
+"value": 5
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"value": {
+"type": "detect",
+"fields": {
+"dir": "forward"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"value": {
+"type": "inspect",
+"fields": {
+"dir": "forward"
+}
+}
+}
+}
+]
+},
+"text": "x = false\nx = \"mcl_core:apple\"\nx = \"5\"\nx = 5\nx = bot.detect(\"forward\")\nx = bot.inspect(\"forward\")"
+},
+{
+"name": "not taken: bool in a number through any",
+"program": {
+"version": 1,
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"type": "get_var",
+"fields": {
+"name": "x"
+}
+}
+}
+},
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "get_var",
+"fields": {
+"name": "x"
+}
+}
+},
+"body": []
+}
+]
+},
+"text": "bot.move(\"forward\", x)\nif x then\nend"
+},
+{
+"name": "long",
+"program": {
+"version": 1,
+"body": [
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"fields": {
+"value": 10
+},
+"type": "num"
+}
+},
+"body": [
+{
+"type": "move",
+"fields": {
+"dir": "forward"
+},
+"args": {
+"n": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+},
+{
+"type": "dig",
+"fields": {
+"dir": "forward"
+}
+}
+]
+}
+]
+},
+"text": "for _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend\nfor _ = 1, 10 do\n  bot.move(\"forward\", 1)\n  bot.dig(\"forward\")\nend"
+},
+{
+"name": "lua: operators",
+"program": {
+"version": 1,
+"body": [
+{
+"type": "set_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"value": {
+"type": "arith",
+"fields": {
+"op": "*"
+},
+"args": {
+"a": {
+"type": "arith",
+"fields": {
+"op": "+"
+},
+"args": {
+"a": {
+"type": "num",
+"fields": {
+"value": 1
+}
+},
+"b": {
+"type": "num",
+"fields": {
+"value": 2
+}
+}
+}
+},
+"b": {
+"type": "num",
+"fields": {
+"value": 3
+}
+}
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"value": {
+"type": "arith",
+"fields": {
+"op": "-"
+},
+"args": {
+"a": {
+"type": "num",
+"fields": {
+"value": 1
+}
+},
+"b": {
+"type": "arith",
+"fields": {
+"op": "-"
+},
+"args": {
+"a": {
+"type": "num",
+"fields": {
+"value": 2
+}
+},
+"b": {
+"type": "num",
+"fields": {
+"value": 3
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"value": {
+"type": "arith",
+"fields": {
+"op": "-"
+},
+"args": {
+"a": {
+"type": "get_var",
+"fields": {
+"name": "x"
+}
+},
+"b": {
+"type": "num",
+"fields": {
+"value": -1
+}
+}
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"value": {
+"type": "arith",
+"fields": {
+"op": "%"
+},
+"args": {
+"a": {
+"type": "num",
+"fields": {
+"value": -7
+}
+},
+"b": {
+"type": "num",
+"fields": {
+"value": 3
+}
+}
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"value": {
+"type": "arith",
+"fields": {
+"op": "/"
+},
+"args": {
+"a": {
+"type": "random",
+"args": {
+"a": {
+"type": "num",
+"fields": {
+"value": 1
+}
+},
+"b": {
+"type": "arith",
+"fields": {
+"op": "+"
+},
+"args": {
+"a": {
+"type": "num",
+"fields": {
+"value": 2
+}
+},
+"b": {
+"type": "num",
+"fields": {
+"value": 3
+}
+}
+}
+}
+}
+},
+"b": {
+"type": "count",
+"args": {
+"slot": {
+"fields": {
+"value": 1
+},
+"type": "num"
+}
+}
+}
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "b"
+},
+"args": {
+"value": {
+"type": "logic",
+"fields": {
+"op": "and"
+},
+"args": {
+"a": {
+"type": "compare",
+"fields": {
+"op": "<"
+},
+"args": {
+"a": {
+"type": "num",
+"fields": {
+"value": 1
+}
+},
+"b": {
+"type": "num",
+"fields": {
+"value": 2
+}
+}
+}
+},
+"b": {
+"type": "compare",
+"fields": {
+"op": ">="
+},
+"args": {
+"a": {
+"type": "get_var",
+"fields": {
+"name": "x"
+}
+},
+"b": {
+"type": "num",
+"fields": {
+"value": -0.5
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "b"
+},
+"args": {
+"value": {
+"type": "not",
+"args": {
+"a": {
+"type": "not",
+"args": {
+"a": {
+"type": "last_ok"
+}
+}
+}
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "b"
+},
+"args": {
+"value": {
+"type": "not",
+"args": {
+"a": {
+"type": "logic",
+"fields": {
+"op": "or"
+},
+"args": {
+"a": {
+"type": "get_var",
+"fields": {
+"name": "b"
+}
+},
+"b": {
+"type": "detect",
+"fields": {
+"dir": "forward"
+}
+}
+}
+}
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "b"
+},
+"args": {
+"value": {
+"type": "compare",
+"fields": {
+"op": "="
+},
+"args": {
+"a": {
+"type": "compare",
+"fields": {
+"op": "="
+},
+"args": {
+"a": {
+"type": "num",
+"fields": {
+"value": 1
+}
+},
+"b": {
+"type": "num",
+"fields": {
+"value": 1
+}
+}
+}
+},
+"b": {
+"type": "bool",
+"fields": {
+"value": "true"
+}
+}
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "b"
+},
+"args": {
+"value": {
+"type": "compare",
+"fields": {
+"op": "~="
+},
+"args": {
+"a": {
+"type": "text",
+"fields": {
+"value": "a"
+}
+},
+"b": {
+"type": "inspect",
+"fields": {
+"dir": "forward"
+}
+}
+}
+}
+}
+},
+{
+"type": "change_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"by": {
+"type": "num",
+"fields": {
+"value": -1
+}
+}
+}
+},
+{
+"type": "change_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"by": {
+"type": "arith",
+"fields": {
+"op": "*"
+},
+"args": {
+"a": {
+"type": "num",
+"fields": {
+"value": 2
+}
+},
+"b": {
+"type": "num",
+"fields": {
+"value": 3
+}
+}
+}
+}
+}
+},
+{
+"type": "wait",
+"args": {
+"sec": {
+"type": "arith",
+"fields": {
+"op": "+"
+},
+"args": {
+"a": {
+"type": "num",
+"fields": {
+"value": 0.1
+}
+},
+"b": {
+"type": "num",
+"fields": {
+"value": 0.2
+}
+}
+}
+}
+}
+}
+]
+},
+"text": "x = (1 + 2) * 3\nx = 1 - (2 - 3)\nx = x - -1\nx = -7 % 3\nx = math.random(1, 2 + 3) / bot.count(1)\nb = (1 < 2) and (x >= -0.5)\nb = not (not bot.last_ok())\nb = not (b or bot.detect(\"forward\"))\nb = (1 == 1) == true\nb = \"a\" ~= bot.inspect(\"forward\")\nx = x + -1\nx = x + (2 * 3)\nbot.wait(0.1 + 0.2)"
+},
+{
+"name": "lua: names",
+"program": {
+"version": 1,
+"body": [
+{
+"type": "set_var",
+"fields": {
+"name": "x"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "x"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "x1"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "x1"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "_x"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "_x"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "X_y_9"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "X_y_9"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "_"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "_"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "1x"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "1x"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "end"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "end"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "nil"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "nil"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "not"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "not"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "bot"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "bot"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "var"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "var"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "math"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "math"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "goto"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "goto"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "a b"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "a b"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "счёт"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "счёт"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "a\"b"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "a\"b"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": "a\\b"
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": "a\\b"
+}
+}
+}
+},
+{
+"type": "set_var",
+"fields": {
+"name": " "
+},
+"args": {
+"value": {
+"type": "get_var",
+"fields": {
+"name": " "
+}
+}
+}
+},
+{
+"type": "change_var",
+"fields": {
+"name": "end"
+},
+"args": {
+"by": {
+"type": "num",
+"fields": {
+"value": 1
+}
+}
+}
+},
+{
+"type": "change_var",
+"fields": {
+"name": "steps"
+},
+"args": {
+"by": {
+"type": "num",
+"fields": {
+"value": 1
+}
+}
+}
+}
+]
+},
+"text": "x = x\nx1 = x1\n_x = _x\nX_y_9 = X_y_9\nvar[\"_\"] = var[\"_\"]\nvar[\"1x\"] = var[\"1x\"]\nvar[\"end\"] = var[\"end\"]\nvar[\"nil\"] = var[\"nil\"]\nvar[\"not\"] = var[\"not\"]\nvar[\"bot\"] = var[\"bot\"]\nvar[\"var\"] = var[\"var\"]\nvar[\"math\"] = var[\"math\"]\nvar[\"goto\"] = var[\"goto\"]\nvar[\"a b\"] = var[\"a b\"]\nvar[\"счёт\"] = var[\"счёт\"]\nvar[\"a\\\"b\"] = var[\"a\\\"b\"]\nvar[\"a\\\\b\"] = var[\"a\\\\b\"]\nvar[\" \"] = var[\" \"]\nvar[\"end\"] = var[\"end\"] + 1\nsteps = steps + 1"
+},
+{
+"name": "lua: control",
+"program": {
+"version": 1,
+"body": [
+{
+"type": "forever",
+"body": [
+{
+"type": "if_else",
+"args": {
+"cond": {
+"type": "near",
+"fields": {
+"target": "mobs"
+},
+"args": {
+"dist": {
+"fields": {
+"value": 5
+},
+"type": "num"
+}
+}
+}
+},
+"body": [
+{
+"type": "stop"
+}
+],
+"else_body": []
+},
+{
+"type": "repeat",
+"args": {
+"n": {
+"type": "num",
+"fields": {
+"value": 2
+}
+}
+},
+"body": [
+{
+"type": "repeat",
+"args": {
+"n": {
+"type": "get_var",
+"fields": {
+"name": "n"
+}
+}
+},
+"body": []
+}
+]
+},
+{
+"type": "while",
+"args": {
+"cond": {
+"type": "not",
+"args": {
+"a": {
+"type": "detect",
+"fields": {
+"dir": "down"
+}
+}
+}
+}
+},
+"body": [
+{
+"type": "if",
+"args": {
+"cond": {
+"type": "bool",
+"fields": {
+"value": "false"
+}
+}
+},
+"body": [
+{
+"type": "come"
+}
+]
+}
+]
+}
+]
+}
+]
+},
+"text": "while true do\n  if bot.near(\"mobs\", 5) then\n    bot.stop()\n  else\n  end\n  for _ = 1, 2 do\n    for _ = 1, n do\n    end\n  end\n  while not bot.detect(\"down\") do\n    if false then\n      bot.come()\n    end\n  end\nend"
+},
+{
+"name": "lua: texts",
+"program": {
+"version": 1,
+"body": [
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": ""
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": "He said \"hi\""
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": "back\\slash"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": "привет 😀"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": "--[[ not a comment ]]"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "text",
+"fields": {
+"value": "]]"
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "num",
+"fields": {
+"value": 1e-07
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "num",
+"fields": {
+"value": 1e-05
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "num",
+"fields": {
+"value": 123456789.125
+}
+}
+}
+},
+{
+"type": "say",
+"args": {
+"text": {
+"type": "num",
+"fields": {
+"value": -0.75
+}
+}
+}
+}
+]
+},
+"text": "bot.say(\"\")\nbot.say(\"He said \\\"hi\\\"\")\nbot.say(\"back\\\\slash\")\nbot.say(\"привет 😀\")\nbot.say(\"--[[ not a comment ]]\")\nbot.say(\"]]\")\nbot.say(1e-7)\nbot.say(0.00001)\nbot.say(123456789.125)\nbot.say(-0.75)"
+}
+]

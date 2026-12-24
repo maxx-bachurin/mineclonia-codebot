@@ -1,0 +1,167 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>Codebot</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="topbar">
+  <div class="brand">Codebot</div>
+  <div id="agent-name" class="agent-name"></div>
+  <div id="toolbar" class="toolbar">
+    <button id="run" class="primary" type="button" hidden></button>
+    <button id="copy" class="primary" type="button"></button>
+    <button id="send" type="button" hidden></button>
+    <button id="stop" type="button" hidden></button>
+    <button id="load" type="button"></button>
+    <button id="connect" type="button" hidden></button>
+    <button id="helper-btn" type="button" hidden></button>
+    <button id="lua-btn" type="button" aria-pressed="false"></button>
+    <button id="programs-btn" type="button"></button>
+    <button id="mcp-btn" type="button"></button>
+    <button id="clear-btn" type="button"></button>
+    <button id="help" type="button">?</button>
+    <button id="more" type="button" hidden></button>
+    <div id="more-menu" class="toolbar-menu" hidden></div>
+  </div>
+  <label id="language-box" class="language-box">
+    <span id="language-label"></span>
+    <select id="language"></select>
+  </label>
+  <div class="status">
+    <span id="state" class="state" hidden></span>
+    <span id="message" role="status" aria-live="polite"></span>
+  </div>
+</header>
+<div id="world-paused" class="world-paused" role="status" hidden></div>
+<div id="deferred-status" class="deferred-status" role="status" hidden>
+  <span id="deferred-label"></span>
+  <button id="deferred-cancel" type="button" hidden></button>
+</div>
+<div id="workspace" aria-label="Codebot blocks"></div>
+<section id="hint" class="slot-card hint-card" hidden>
+  <div id="hint-text" class="hint-text"></div>
+  <div class="hint-buttons">
+    <button id="hint-say" type="button" hidden></button>
+    <button id="hint-close" type="button"></button>
+  </div>
+</section>
+<section id="helper" class="slot-card helper-card" hidden aria-labelledby="helper-title">
+  <div id="helper-head" class="helper-head">
+    <div id="helper-title" class="helper-title"></div>
+    <div id="helper-note" class="helper-note"></div>
+  </div>
+  <div id="helper-body" class="helper-body">
+    <div id="helper-empty" class="helper-empty" hidden></div>
+    <div id="helper-hint" class="helper-hint" hidden></div>
+    <div id="helper-task" class="helper-section" hidden>
+      <div id="helper-task-label" class="helper-label"></div>
+      <div id="helper-task-title" class="helper-section-title"></div>
+      <div class="helper-actions">
+        <button id="helper-done" type="button" hidden></button>
+      </div>
+      <div id="helper-task-text" class="helper-text"></div>
+    </div>
+    <div id="helper-example" class="helper-section" hidden>
+      <div id="helper-example-label" class="helper-label"></div>
+      <div id="helper-example-title" class="helper-section-title"></div>
+      <div class="helper-actions">
+        <button id="helper-look" type="button" hidden></button>
+        <button id="helper-not-now" type="button" hidden></button>
+      </div>
+      <div id="helper-example-note" class="helper-text"></div>
+    </div>
+  </div>
+  <div class="helper-buttons">
+    <button id="helper-say" type="button" hidden></button>
+    <button id="helper-next" type="button" hidden></button>
+    <button id="helper-close" type="button"></button>
+  </div>
+</section>
+<section id="lua" class="slot-card lua-card" hidden aria-labelledby="lua-title">
+  <div class="lua-head">
+    <div id="lua-title" class="lua-title"></div>
+  </div>
+  <div id="lua-body" class="lua-body">
+    <div id="lua-empty" class="lua-empty"></div>
+    <div id="lua-text" class="lua-text"></div>
+    <div id="lua-note" class="lua-note"></div>
+  </div>
+  <div class="lua-buttons">
+    <button id="lua-close" type="button"></button>
+  </div>
+</section>
+<div id="code-box" class="code-box" hidden>
+  <div class="code-dialog">
+    <div id="code-title" class="code-title"></div>
+    <textarea id="code-text" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    <div class="code-buttons">
+      <button id="code-ok" type="button"></button>
+      <button id="code-close" type="button"></button>
+    </div>
+  </div>
+</div>
+<div id="pair" class="pair-box" hidden role="dialog" aria-modal="true" aria-labelledby="pair-title">
+  <div class="pair-dialog">
+    <div id="pair-title" class="pair-title"></div>
+    <div id="pair-info" class="pair-info"></div>
+    <input id="pair-code" type="text" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" autocapitalize="off">
+    <div id="pair-message" class="pair-message" role="alert"></div>
+    <div class="pair-buttons">
+      <button id="pair-ok" type="button"></button>
+      <button id="pair-later" type="button"></button>
+    </div>
+  </div>
+</div>
+<dialog id="mcp-dialog" class="dialog-panel" aria-labelledby="mcp-title">
+  <div id="mcp-title" class="dialog-title"></div>
+  <div id="mcp-body" class="dialog-body"></div>
+  <div class="dialog-buttons">
+    <button id="mcp-close" type="button"></button>
+  </div>
+</dialog>
+<dialog id="programs-dialog" class="dialog-panel" aria-labelledby="programs-title">
+  <div id="programs-title" class="dialog-title"></div>
+  <div class="program-tabs" role="tablist">
+    <button id="programs-saved-tab" type="button" role="tab" aria-selected="true" aria-controls="programs-saved-panel"></button>
+    <button id="programs-history-tab" type="button" role="tab" aria-selected="false" aria-controls="programs-history-panel"></button>
+  </div>
+  <div id="programs-message" class="dialog-message" role="alert"></div>
+  <div id="programs-saved-panel" class="program-panel" role="tabpanel">
+    <div class="programs-form">
+      <input id="programs-name" type="text" maxlength="64" autocomplete="off" spellcheck="false">
+      <button id="programs-save" type="button"></button>
+    </div>
+    <div id="programs-list" class="programs-list"></div>
+    <div id="programs-empty" class="programs-empty"></div>
+  </div>
+  <div id="programs-history-panel" class="program-panel" role="tabpanel" hidden>
+    <div id="history-warning" class="dialog-message history-warning" role="alert" hidden></div>
+    <div id="history-list" class="programs-list history-list"></div>
+    <div id="history-empty" class="programs-empty"></div>
+  </div>
+  <div class="dialog-buttons">
+    <button id="programs-close" type="button"></button>
+  </div>
+</dialog>
+<dialog id="confirm-dialog" class="dialog-panel confirm-panel" role="alertdialog" aria-labelledby="confirm-text">
+  <div id="confirm-text" class="dialog-body"></div>
+  <div class="dialog-buttons">
+    <button id="confirm-cancel" type="button"></button>
+    <button id="confirm-ok" type="button"></button>
+  </div>
+</dialog>
+<script src="blockly/blockly.min.js"></script>
+<script src="locales/index.js"></script>
+<script src="definitions.js"></script>
+<script src="text.js"></script>
+<script src="lua.js"></script>
+<script src="hints.js"></script>
+<script src="history.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

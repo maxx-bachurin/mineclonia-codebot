@@ -1,0 +1,130 @@
+name: tests
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+env:
+  # Mineclonia 0.124.1
+  MINECLONIA_RELEASE: "39595"
+jobs:
+  oldest:
+    name: Luanti 5.10 (Debian)
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      commit: ${{ steps.prepare.outputs.commit }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    container: debian:trixie
+    env:
+      WORKER_TESTS: active
+      # Debian installs it outside the PATH of the container.
+      LUANTI: /usr/games/luanti --server
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends luanti git curl unzip ca-certificates python3
+      - run: /usr/games/luanti --version
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: tests/check_runtime.sh .
+      - run: tests/get_mineclonia.sh "$RUNNER_TEMP/game"
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - run: tests/test_release.sh
+      - name: Test the release ZIP
+        run: |
+          mkdir dist
+          MINECLONIA="$RUNNER_TEMP/game/mineclonia" tests/release.sh dist/codebot.zip
+      - name: Prepare release notes and checksum for a new version tag
+        id: prepare
+        if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted
+        shell: bash
+        run: |
+          tag=$(tests/prepare_release.sh "$GITHUB_REF" dist)
+          if [[ -n "$tag" ]]; then
+            echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save the tested release files
+        id: upload
+        if: steps.prepare.outputs.commit != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codebot-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+  newest:
+    env:
+      # The Alpine image uses musl. Check the regular listener on this ABI.
+      WORKER_TESTS: fallback
+    name: Luanti 5.18 (official image)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    container:
+      image: ghcr.io/luanti-org/luanti:5.18.1
+      options: --user root
+    steps:
+      - run: apk add --no-cache bash git curl unzip grep coreutils findutils python3
+      - run: luantiserver --version
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: tests/check_runtime.sh .
+      - run: tests/get_mineclonia.sh "$RUNNER_TEMP/game"
+      - run: MINECLONIA="$RUNNER_TEMP/game/mineclonia" LUANTI=luantiserver tests/run.sh
+  page:
+    name: Block editor in Firefox and Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: tests/check_runtime.sh .
+      - name: Check both desktop adapters against this checkout
+        run: |
+          git apply --check docs/build/codebot-windows.patch
+          git apply --check docs/build/codebot-macos.patch
+      - run: tests/web/test_cleanup.py
+      - run: BROWSERS="firefox google-chrome" tests/web/run.py
+      - name: Install Luanti for the temporary translation packs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends luanti
+          /usr/games/luanti --version
+      - run: tests/get_mineclonia.sh "$RUNNER_TEMP/game"
+      - name: Test translation export, selection and fallback
+        env:
+          LUANTI: /usr/games/luanti --server
+        run: MINECLONIA="$RUNNER_TEMP/game/mineclonia" tests/localization.sh
+  publish:
+    name: Publish GitHub Release
+    needs: [oldest, newest, page]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted && needs.oldest.outputs.artifact != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.oldest.outputs.artifact }}
+          merge-multiple: true
+          path: dist
+      - name: Verify files and publish the tested tag
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TESTED_COMMIT: ${{ needs.oldest.outputs.commit }}
+        shell: bash
+        run: |
+          test -s notes.md
+          sha256sum codebot.zip | diff -u codebot.zip.sha256 -
+          current=$(gh api "repos/$GH_REPO/commits/$GITHUB_REF" --jq .sha)
+          if [[ "$current" != "$TESTED_COMMIT" ]]; then
+            echo "The tag no longer points to the tested commit." >&2
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "Codebot $GITHUB_REF_NAME" --notes-file notes.md \
+            codebot.zip codebot.zip.sha256

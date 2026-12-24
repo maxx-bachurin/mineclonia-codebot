@@ -1,0 +1,28 @@
+{
+  "name": "Deutsch (Test)",
+  "text": {
+    "copy": "Für das Spiel kopieren",
+    "copy_short": "Kopieren",
+    "run": "Senden und starten",
+    "run_short": "Start",
+    "stop": "Stopp",
+    "more": "Mehr",
+    "clear": "Leeren",
+    "clear_empty": "Nichts zu leeren.",
+    "language": "Sprache",
+    "err_invalid": "Kein gültiges Programm.",
+    "history_empty": "Noch keine Geschichte.",
+    "world_paused": "Die Welt ist pausiert. Bearbeiten geht, aber Senden, Starten und Stoppen sind aus, bis du fortsetzt.",
+    "world_paused_capable": "Die Welt ist pausiert. Du kannst das Programm nach dem Fortsetzen senden."
+  },
+  "items": {
+    "mcl_core:stone": "Teststein",
+    "mcl_core:dirt": "Testacker"
+  },
+  "blockly": {
+    "ADD_COMMENT": "Добавить комментарий",
+    "ZOOM_IN": "Vergrößern (Test)",
+    "DELETE_BLOCK": "Block löschen (Test)",
+    "CONTROLS_IF_MSG_IF": "Test-Wenn"
+  }
+}
