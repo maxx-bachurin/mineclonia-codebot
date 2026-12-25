@@ -77,7 +77,8 @@ GitHub Actions tests branches and pull requests too. Only a newly pushed
 publishing job verifies the tag and publishes `codebot.zip`, its checksum
 and the matching notes. Once that release is visible, push the matching
 `luanti-vMAJOR.MINOR.PATCH` tag for the desktop clients. After both builds
-pass their worker test, the desktop job publishes their ZIPs, patched
+pass their worker test with the published `codebot.zip`, the desktop job
+publishes their ZIPs, patched
 Luanti sources and `desktop.sha256` in a separate release.
 It uses the built-in GitHub token. No personal token is required.
 
