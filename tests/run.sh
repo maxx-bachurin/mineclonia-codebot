@@ -3,6 +3,7 @@
 # Usage: tests/run.sh [name-filter]
 # MINECLONIA names the directory of the game, LUANTI the server command, PORT the port,
 # LUANTI_EXE names a client to run with --server, CODEBOT_TEST_MOD the mod directory to test.
+# On Windows, LUANTI_EXE is the client in a portable installation's bin directory.
 # TIMEOUT the seconds allowed for each of the two server starts. WEB_DEFS names a file that receives the
 # generated web/definitions.js (with the filter "web: definitions"). DIRECT is for tests/web/direct.py.
 set -u
@@ -39,19 +40,27 @@ stage_mods() {
 }
 stage_game() {
 	if $windows; then
+		# A run-in-place client reads games and mods next to bin, regardless of LUANTI_USER_PATH.
+		if [ -n "${LUANTI_EXE:-}" ]; then
+			cp -R "$(dirname "$LUANTI_EXE")/../." "$1/" || return 1
+		fi
 		cp -R "$game" "$1/games/mineclonia"
 	else
 		ln -s "$game" "$1/games/mineclonia"
 	fi
 }
 run_luanti() (
-	local profile=$1
+	local profile=$1 exe=${LUANTI_EXE:-}
 	shift
-	if $windows; then profile=$(cygpath -m "$profile") || exit 1; fi
+	if $windows; then
+		if [ -n "$exe" ]; then exe="$profile/bin/${exe##*/}"; fi
+		profile=$(cygpath -m "$profile") || exit 1
+	else
+		ulimit -f 204800
+	fi
 	export MINETEST_USER_PATH=$profile LUANTI_USER_PATH=$profile
-	ulimit -f 204800
-	if [ -n "${LUANTI_EXE:-}" ]; then
-		timeout -k 20 "${TIMEOUT:-600}" "$LUANTI_EXE" --server "$@"
+	if [ -n "$exe" ]; then
+		timeout -k 20 "${TIMEOUT:-600}" "$exe" --server "$@"
 	else
 		timeout -k 20 "${TIMEOUT:-600}" ${LUANTI:-luanti --server} "$@"
 	fi
