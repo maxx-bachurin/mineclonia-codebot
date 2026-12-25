@@ -1524,8 +1524,9 @@ Publish only after both engine jobs and the editor job pass. Attach the
 tested `codebot.zip` and `codebot.zip.sha256`. Verify the checksum and the
 remote tag's target before creating the release. A matching
 `luanti-vMAJOR.MINOR.PATCH` tag requests a separate release for the patched
-Windows and macOS clients. Publish their engine and source archives with
-checksums after both native worker checks pass and the mod is available.
+Windows and macOS clients. Test both native workers with the standalone
+mod from the matching version tag before publishing the engine and
+source archives with their checksums.
 Only the publication jobs have write access. Existing release assets
 must never be overwritten.
 

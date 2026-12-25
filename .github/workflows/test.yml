@@ -231,7 +231,6 @@ jobs:
           number='(0|[1-9][0-9]*)'
           [[ "$GITHUB_REF_NAME" =~ ^luanti-v$number[.]$number[.]$number$ ]]
           mod_tag=${GITHUB_REF_NAME#luanti-}
-          [[ "$(gh release view "$mod_tag" --json isDraft --jq .isDraft)" == false ]]
           current=$(gh api "repos/$GH_REPO/commits/$GITHUB_REF" --jq .sha)
           if [[ "$current" != "$GITHUB_SHA" ]]; then
             echo "The tag no longer points to the tested commit." >&2

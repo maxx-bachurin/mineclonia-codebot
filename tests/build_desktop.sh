@@ -18,18 +18,15 @@ case "$platform-$(uname -s)-$(uname -m)" in
     *) echo "Unsupported build host for $platform" >&2; exit 1 ;;
 esac
 git -C engine apply "$root/docs/build/luanti-5.18.1-$os.patch"
+mod_ref=HEAD
 if [[ ${GITHUB_REF:-} == refs/tags/luanti-v* ]]; then
     mod_tag=${GITHUB_REF#refs/tags/luanti-}
     number='(0|[1-9][0-9]*)'
     [[ "$mod_tag" =~ ^v$number[.]$number[.]$number$ ]]
-    release_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$mod_tag
-    curl -fsSL --retry 3 "$release_url/codebot.zip" -o codebot.zip
-    curl -fsSL --retry 3 "$release_url/codebot.zip.sha256" -o codebot.zip.sha256
-    sha256sum codebot.zip | diff -u codebot.zip.sha256 -
-    unzip -q codebot.zip
-else
-    git -C "$root" archive --format=tar --prefix=codebot/ HEAD | tar -xf -
+    git -C "$root" fetch --no-tags --depth 1 origin "refs/tags/$mod_tag"
+    mod_ref=FETCH_HEAD
 fi
+git -C "$root" archive --format=tar --prefix=codebot/ "$mod_ref" | tar -xf -
 
 opts=(
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_CLIENT=ON -DBUILD_SERVER=OFF
