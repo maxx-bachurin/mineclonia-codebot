@@ -23,7 +23,7 @@ Codebot needs Luanti 5.10 or newer and the game Mineclonia. Choose one way:
 - **GitHub ZIP** — Choose **Code → Download ZIP**. Extract the archive,
   rename the extracted folder to `codebot` and move it into the
   [user data directory](#where-to-find-the-files) under `mods/`.
-- **Release archive** — If a release includes `codebot.zip`, extract it into `mods/`.
+- **Release archive** — Download `codebot.zip` from [GitHub Releases](https://github.com/maxx-bachurin/mineclonia-codebot/releases/latest) and extract it into `mods/`.
 - **Git** — Clone this repository into `mods/codebot`.
 
 Check that `mods/codebot/mod.conf` exists. If you see an extra directory
@@ -33,10 +33,12 @@ Then select your Mineclonia world, click **Select Mods** and enable Codebot.
 You can play and copy programs through the clipboard with the default settings.
 For **Open page**, direct transfers and MCP, [enable the local server](#direct-connection).
 
-The source repository includes a build guide in `docs/build/README.md`.
-The experimental Windows and macOS clients mentioned below are custom
-builds you can compile with the matching engine and mod patches.
-They are separate from the mod archive.
+GitHub Releases also includes experimental Luanti 5.18.1 clients with Codebot already bundled.
+Choose `luanti-codebot-windows-x64.zip` for Windows x64 or
+`luanti-codebot-macos-arm64.zip` for Apple Silicon on macOS 26 or later.
+The macOS app is ad hoc signed. Install Mineclonia through the game menu
+and enable the bundled Codebot mod for your world. The source repository
+has build instructions in `docs/build/README.md`.
 
 ### Where to find the files
 

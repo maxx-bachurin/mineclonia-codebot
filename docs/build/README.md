@@ -5,6 +5,11 @@ The worker keeps WebUI and MCP responsive in the pause menu. The simulation
 remains paused. Only the game thread can install, start or stop a program.
 A player can send a program while paused for delivery when play resumes.
 
+GitHub Releases has experimental Windows x64 and Apple Silicon macOS
+clients with the matching Codebot adapter bundled. The macOS app is ad
+hoc signed and requires macOS 26 or later. See the steps below to build
+from source or check the worker in a local world.
+
 | Platform | Build path | What to expect |
 |---|---|---|
 | Linux x86-64 with glibc | [Linux](#linux) | No engine patch on compatible dynamically linked builds |

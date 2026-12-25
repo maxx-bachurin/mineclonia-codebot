@@ -80,10 +80,6 @@ jobs:
         with:
           persist-credentials: false
       - run: tests/check_runtime.sh .
-      - name: Check both desktop adapters against this checkout
-        run: |
-          git apply --check docs/build/codebot-windows.patch
-          git apply --check docs/build/codebot-macos.patch
       - run: tests/web/test_cleanup.py
       - run: BROWSERS="firefox google-chrome" tests/web/run.py
       - name: Install Luanti for the temporary translation packs
@@ -96,9 +92,73 @@ jobs:
         env:
           LUANTI: /usr/games/luanti --server
         run: MINECLONIA="$RUNNER_TEMP/game/mineclonia" tests/localization.sh
+  desktop:
+    name: Patched Luanti (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-x64
+            runner: windows-2025
+          - platform: macos-arm64
+            runner: macos-26
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - run: git config --global core.autocrlf false
+        if: runner.os == 'Windows'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
+        if: runner.os == 'Windows'
+        with:
+          msystem: CLANG64
+          update: true
+          install: >-
+            git curl unzip zip
+            mingw-w64-clang-x86_64-clang
+            mingw-w64-clang-x86_64-cmake
+            mingw-w64-clang-x86_64-ninja
+            mingw-w64-clang-x86_64-curl-winssl
+            mingw-w64-clang-x86_64-libpng
+            mingw-w64-clang-x86_64-libjpeg-turbo
+            mingw-w64-clang-x86_64-freetype
+            mingw-w64-clang-x86_64-libogg
+            mingw-w64-clang-x86_64-libvorbis
+            mingw-w64-clang-x86_64-sqlite3
+            mingw-w64-clang-x86_64-openal
+            mingw-w64-clang-x86_64-zstd
+            mingw-w64-clang-x86_64-gettext
+            mingw-w64-clang-x86_64-zlib
+            mingw-w64-clang-x86_64-luajit
+            mingw-w64-clang-x86_64-SDL2
+            mingw-w64-clang-x86_64-SDL3
+            mingw-w64-clang-x86_64-libzip
+      - name: Install macOS build dependencies
+        if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          brew install cmake ninja pkg-config freetype gettext gmp jpeg-turbo libogg libpng libvorbis luajit zstd sdl2-compat sdl3 libzip zlib
+      - name: Build and test the patched Windows client
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: bash tests/build_desktop.sh windows-x64 dist
+      - name: Build and test the patched macOS client
+        if: runner.os == 'macOS'
+        shell: bash
+        run: bash tests/build_desktop.sh macos-arm64 dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: luanti-codebot-${{ matrix.platform }}
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
   publish:
     name: Publish GitHub Release
-    needs: [oldest, newest, page]
+    needs: [oldest, newest, page, desktop]
     if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created && !github.event.deleted && needs.oldest.outputs.artifact != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -108,6 +168,11 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.oldest.outputs.artifact }}
+          merge-multiple: true
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: luanti-codebot-*
           merge-multiple: true
           path: dist
       - name: Verify files and publish the tested tag
@@ -120,6 +185,11 @@ jobs:
         run: |
           test -s notes.md
           sha256sum codebot.zip | diff -u codebot.zip.sha256 -
+          desktop=(
+            luanti-codebot-windows-x64.zip luanti-codebot-windows-x64-source.tar.gz
+            luanti-codebot-macos-arm64.zip luanti-codebot-macos-arm64-source.tar.gz
+          )
+          sha256sum "${desktop[@]}" > desktop.sha256
           current=$(gh api "repos/$GH_REPO/commits/$GITHUB_REF" --jq .sha)
           if [[ "$current" != "$TESTED_COMMIT" ]]; then
             echo "The tag no longer points to the tested commit." >&2
@@ -127,4 +197,4 @@ jobs:
           fi
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "Codebot $GITHUB_REF_NAME" --notes-file notes.md \
-            codebot.zip codebot.zip.sha256
+            codebot.zip codebot.zip.sha256 "${desktop[@]}" desktop.sha256

@@ -2,10 +2,14 @@
 # Runs the suite inside a throwaway headless Mineclonia server.
 # Usage: tests/run.sh [name-filter]
 # MINECLONIA names the directory of the game, LUANTI the server command, PORT the port,
+# LUANTI_EXE names a client to run with --server, CODEBOT_TEST_MOD the mod directory to test.
 # TIMEOUT the seconds allowed for each of the two server starts. WEB_DEFS names a file that receives the
 # generated web/definitions.js (with the filter "web: definitions"). DIRECT is for tests/web/direct.py.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
+mod=${CODEBOT_TEST_MOD:-$root}
+windows=false
+case "$(uname -s)" in *_NT-*) windows=true ;; esac
 worker_mode=${WORKER_TESTS:-}
 if [ -z "$worker_mode" ]; then
 	case "$(uname -s)-$(uname -m)" in
@@ -27,14 +31,38 @@ trap cleanup EXIT
 stage_mods() {
 	local mods=$1/mods
 	mkdir -p "$mods/codebot" || return 1
-	cp -R "$root"/{init.lua,mod.conf,settingtypes.txt,src,locale,textures,web} "$mods/codebot/" || return 1
+	cp -R "$mod"/{init.lua,mod.conf,settingtypes.txt,src,locale,textures,web} "$mods/codebot/" || return 1
 	# Keep shared browser fixtures inside the test mod's readable directory.
 	cp -R "$root/tests/codebot_tests" "$mods/" || return 1
 	cp "$root/tests/web"/{lua,vectors}.json "$mods/codebot_tests/" || return 1
-	ln -s "$root/tests/codebot_singleplayer" "$mods/aaa_codebot_singleplayer"
+	cp -R "$root/tests/codebot_singleplayer" "$mods/aaa_codebot_singleplayer"
+}
+stage_game() {
+	if $windows; then
+		cp -R "$game" "$1/games/mineclonia"
+	else
+		ln -s "$game" "$1/games/mineclonia"
+	fi
+}
+run_luanti() (
+	local profile=$1
+	shift
+	if $windows; then profile=$(cygpath -m "$profile") || exit 1; fi
+	export MINETEST_USER_PATH=$profile LUANTI_USER_PATH=$profile
+	ulimit -f 204800
+	if [ -n "${LUANTI_EXE:-}" ]; then
+		timeout -k 20 "${TIMEOUT:-600}" "$LUANTI_EXE" --server "$@"
+	else
+		timeout -k 20 "${TIMEOUT:-600}" ${LUANTI:-luanti --server} "$@"
+	fi
+)
+normalize_output() {
+	if $windows; then
+		tr -d '\r' < "$1/out.txt" > "$1/out.lf" && mv "$1/out.lf" "$1/out.txt"
+	fi
 }
 mkdir -p "$u"/{games,mods,worlds/w}
-ln -s "$game" "$u/games/mineclonia"
+stage_game "$u" || exit 1
 stage_mods "$u" || exit 1
 cat > "$u/worlds/w/world.mt" <<W
 gameid = mineclonia
@@ -65,10 +93,10 @@ codebot_test_web_export = ${WEB_DEFS:+true}
 W
 boot() {
 	# No file over 200 MB, so that an error in every step does not fill the disk.
-	(ulimit -f 204800; MINETEST_USER_PATH=$u LUANTI_USER_PATH=$u timeout -k 20 "${TIMEOUT:-600}" ${LUANTI:-luanti --server} \
-		--world "$u/worlds/w" --gameid mineclonia --config "$u/c.conf" \
-		--port "${PORT:-31999}" --logfile "$u/log.txt" > "$u/out.txt" 2>&1)
+	run_luanti "$u" --world "$u/worlds/w" --gameid mineclonia --config "$u/c.conf" \
+		--port "${PORT:-31999}" --logfile "$u/log.txt" > "$u/out.txt" 2>&1
 	local code=$?
+	normalize_output "$u" || return 1
 	if [[ $code = 124 || $code = 137 ]]; then echo "FAIL: stopped after ${TIMEOUT:-600} s"; return 1; fi
 	if [ $code = 153 ]; then echo "FAIL: the log grew over 200 MB"; return 1; fi
 	if [ $code -ne 0 ]; then echo "FAIL: server exited with code $code"; tail -30 "$u/out.txt"; return 1; fi
@@ -196,7 +224,7 @@ worker_boot() {
 	local single=$1 share=$2 filter=$3 w
 	w=$(mktemp -d "${TMPDIR:-/tmp}/codebot-worker.XXXXXX"); clean+=("$w")
 	mkdir -p "$w"/{games,mods,worlds/w}
-	ln -s "$game" "$w/games/mineclonia"
+	stage_game "$w" || return 1
 	stage_mods "$w" || return 1
 	cat > "$w/worlds/w/world.mt" <<W
 gameid = mineclonia
@@ -225,10 +253,10 @@ codebot_test_worker_mode = $worker_mode
 codebot_test_synthetic_locale = ${SYNTHETIC_LOCALE:-false}
 codebot_test_web_export = ${WEB_DEFS:+true}
 W
-	(ulimit -f 204800; MINETEST_USER_PATH=$w LUANTI_USER_PATH=$w timeout -k 20 "${TIMEOUT:-600}" ${LUANTI:-luanti --server} \
-		--world "$w/worlds/w" --gameid mineclonia --config "$w/c.conf" \
-		--port "${PORT:-31999}" --logfile "$w/log.txt" > "$w/out.txt" 2>&1)
+	run_luanti "$w" --world "$w/worlds/w" --gameid mineclonia --config "$w/c.conf" \
+		--port "${PORT:-31999}" --logfile "$w/log.txt" > "$w/out.txt" 2>&1
 	local code=$?
+	normalize_output "$w" || return 1
 	if [[ $code = 124 || $code = 137 ]]; then echo "FAIL: worker stopped after ${TIMEOUT:-600} s"; return 1; fi
 	if [ $code = 153 ]; then echo "FAIL: worker log grew over 200 MB"; return 1; fi
 	if [ $code -ne 0 ]; then echo "FAIL: worker server exited with code $code"; tail -30 "$w/out.txt"; return 1; fi
