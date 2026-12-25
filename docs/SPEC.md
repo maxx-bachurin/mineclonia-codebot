@@ -1317,8 +1317,8 @@ or serializing programs or block descriptions again.
 
 A separate Luanti 5.18.1 client for Apple Silicon may expose a versioned
 engine interface for the same isolated LuaJIT state used in the Windows
-experiment. Keep native sources in the engine build. The matching mod
-contains only game-run Lua and the existing local assets. Apply §7.13,
+experiment. Keep native sources in the engine build. The standalone mod
+contains both Lua adapters and the existing local assets. Apply §7.13,
 including the ordinary server fallback when the interface is absent.
 Use bounded, nonblocking communication, one owning thread per state, a
 bounded shutdown wait and no freeing of a running state. Confine all
@@ -1522,8 +1522,12 @@ body as the release notes. Never publish the Unreleased section.
 
 Publish only after both engine jobs and the editor job pass. Attach the
 tested `codebot.zip` and `codebot.zip.sha256`. Verify the checksum and the
-remote tag's target before creating the release. Only the publication job
-has write access. An existing release must never be overwritten.
+remote tag's target before creating the release. A matching
+`luanti-vMAJOR.MINOR.PATCH` tag requests a separate release for the patched
+Windows and macOS clients. Publish their engine and source archives with
+checksums after both native worker checks pass and the mod is available.
+Only the publication jobs have write access. Existing release assets
+must never be overwritten.
 
 ## 10. Test tools
 

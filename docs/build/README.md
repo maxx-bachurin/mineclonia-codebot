@@ -5,16 +5,16 @@ The worker keeps WebUI and MCP responsive in the pause menu. The simulation
 remains paused. Only the game thread can install, start or stop a program.
 A player can send a program while paused for delivery when play resumes.
 
-GitHub Releases has experimental Windows x64 and Apple Silicon macOS
-clients with the matching Codebot adapter bundled. The macOS app is ad
-hoc signed and requires macOS 26 or later. See the steps below to build
-from source or check the worker in a local world.
+GitHub Releases offers experimental Windows x64 and Apple Silicon macOS
+clients. Install the standalone `codebot.zip` in the client's user data
+directory to use the worker. The macOS app is ad hoc signed and requires
+macOS 26 or later.
 
 | Platform | Build path | What to expect |
 |---|---|---|
 | Linux x86-64 with glibc | [Linux](#linux) | No engine patch on compatible dynamically linked builds |
-| Windows x64 | [Windows](#windows) | Experimental Luanti 5.18.1 client and matching Windows Lua adapter |
-| Apple Silicon macOS | [macOS](#macos) | Experimental Luanti 5.18.1 client and matching macOS Lua adapter |
+| Windows x64 | [Windows](#windows) | Experimental Luanti 5.18.1 client with a native worker interface |
+| Apple Silicon macOS | [macOS](#macos) | Experimental Luanti 5.18.1 client with a native worker interface |
 | Other architectures, musl Linux, Intel Macs, BSD, Android and iOS | [Other platforms](#other-platforms) | No verified Codebot worker build |
 
 ## Prepare sources
@@ -36,11 +36,11 @@ cd "$LAB"
 git clone --depth 1 --branch 5.18.1 https://github.com/luanti-org/luanti.git engine
 ```
 
-Use the patches from the same checkout as the mod. The two patches
-for a platform are a pair. Apply only that platform's pair, once, to
-clean source trees. Rebuild the client when changing the engine patch.
-The engine additions use LGPL-2.1-or-later and the Codebot changes use
-GPL-3.0-or-later. Keep licences for bundled dependencies with any copies.
+Apply the engine patch for your platform to clean Luanti source. Use the
+Codebot mod archive from the same checkout. The mod selects the adapter
+at runtime. Rebuild the client when changing the engine patch. The engine
+additions use LGPL-2.1-or-later and the Codebot changes use GPL-3.0-or-later.
+Keep licences for bundled dependencies with any copies.
 
 ## Linux
 
@@ -80,8 +80,6 @@ CMake 4.5 with LuaJIT 2.1.1795877850.
 ```sh
 git -C engine apply --check "$GUIDE/luanti-5.18.1-windows.patch"
 git -C engine apply "$GUIDE/luanti-5.18.1-windows.patch"
-(cd codebot && git apply --check "$GUIDE/codebot-windows.patch" &&
-  git apply "$GUIDE/codebot-windows.patch")
 cmake -S engine -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_C_COMPILER=clang \
   -DCMAKE_CXX_COMPILER=clang++ -DBUILD_CLIENT=ON -DBUILD_SERVER=OFF \
@@ -94,8 +92,6 @@ cmake --install build --prefix "$LAB/Luanti-Codebot"
 bash engine/util/bundle_dlls.sh Luanti-Codebot/bin/luanti.exe Luanti-Codebot/bin
 cp /clang64/bin/SDL3.dll Luanti-Codebot/bin/
 cp engine/LICENSE.txt engine/COPYING.LESSER Luanti-Codebot/
-mkdir -p Luanti-Codebot/mods
-cp -R codebot Luanti-Codebot/mods/
 Luanti-Codebot/bin/luanti.exe --version
 ```
 
@@ -122,8 +118,6 @@ already installed by Homebrew, omit any nonexistent private prefixes.
 ```sh
 git -C engine apply --check "$GUIDE/luanti-5.18.1-macos.patch"
 git -C engine apply "$GUIDE/luanti-5.18.1-macos.patch"
-(cd codebot && git apply --check "$GUIDE/codebot-macos.patch" &&
-  git apply "$GUIDE/codebot-macos.patch")
 BREW=$(brew --prefix)
 export PKG_CONFIG_PATH="$LAB/deps/lib/pkgconfig:$BREW/opt/zlib/lib/pkgconfig"
 cmake -S engine -B build -DCMAKE_BUILD_TYPE=Release \
@@ -142,8 +136,6 @@ plist="$app/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier org.luanti.codebot.experimental" "$plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleName Luanti-Codebot" "$plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Luanti-Codebot" "$plist"
-mkdir -p "$app/Contents/Resources/mods"
-cp -R codebot "$app/Contents/Resources/mods/"
 ```
 
 When SDL2 is provided by sdl2-compat, it loads SDL3 at runtime. The bundle
@@ -171,9 +163,8 @@ otool -L "$app/Contents/MacOS/luanti"
 For this experimental build the default data directory is
 `~/Library/Application Support/Luanti-Codebot/`. The environment
 variable `LUANTI_USER_PATH` takes priority. The cache stays under `cache/`
-in the selected data directory. The matched mod is in
-`Contents/Resources/mods/codebot/` inside the app. Install just one
-copy. Add a game through the game menu, or bundle Mineclonia under
+in the selected data directory. Install Codebot in `mods/codebot/` under
+that directory. Add a game through the game menu, or bundle Mineclonia under
 `Contents/Resources/games/mineclonia/` before signing. Keep the app on
 a compatible Mac. Libraries from Homebrew may require a newer OS than
 the minimum deployment version printed by the compiler.
@@ -193,7 +184,8 @@ Enabling network sharing on the desktop selects the ordinary listener.
 ## Runtime check
 
 1. Start the built client, verify LuaJIT in `--version` and locate its
-   user data directory. Install Mineclonia and enable Codebot for a new
+   user data directory. Install Mineclonia and copy the exported
+   `codebot/` directory there under `mods/`. Enable Codebot for a new
    world. Quit before editing the configuration. Preserve existing entries
    in `secure.trusted_mods` and add Codebot only if you trust the mod.
 2. Set these values in the active `minetest.conf`.
@@ -207,7 +199,7 @@ Enabling network sharing on the desktop selects the ordinary listener.
 3. Reopen the world in local single-player. Look for
    `codebot: automatic worker on port 18322` in the log. The ordinary
    listener or a message that the worker is unavailable means that
-   selection failed. Check the logged reason, matching patches, ABI,
+   selection failed. Check the logged reason, engine patch, ABI,
    permissions, sharing and port. A dedicated server uses the ordinary
    listener. Successful compilation alone does not prove that the worker ran.
 4. Open the agent's linked editor. Press Esc, wait more than two seconds

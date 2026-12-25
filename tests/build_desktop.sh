@@ -19,7 +19,6 @@ case "$platform-$(uname -s)-$(uname -m)" in
 esac
 git -C engine apply "$root/docs/build/luanti-5.18.1-$os.patch"
 git -C "$root" archive --format=tar --prefix=codebot/ HEAD | tar -xf -
-(cd codebot && git apply "$root/docs/build/codebot-$os.patch")
 
 opts=(
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_CLIENT=ON -DBUILD_SERVER=OFF
@@ -48,7 +47,6 @@ if [[ $os == windows ]]; then
     exe=$app/bin/luanti.exe
     bash engine/util/bundle_dlls.sh "$exe" "$app/bin"
     cp /clang64/bin/SDL3.dll "$app/bin/"
-    mods=$app/mods
     resources=$app
     mkdir -p "$resources/licenses"
     (
@@ -69,7 +67,6 @@ else
     mv "$prefix/luanti.app" "$app"
     exe=$app/Contents/MacOS/luanti
     resources=$app/Contents/Resources
-    mods=$resources/mods
     plist=$app/Contents/Info.plist
     /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier org.luanti.codebot.experimental' "$plist"
     /usr/libexec/PlistBuddy -c 'Set :CFBundleName Luanti-Codebot' "$plist"
@@ -89,10 +86,9 @@ else
     done
 fi
 
-mkdir -p "$mods" "$resources/licenses" "$resources/patches"
-cp -R codebot "$mods/"
+mkdir -p "$resources/licenses" "$resources/patches"
 cp engine/LICENSE.txt engine/COPYING.LESSER "$resources/licenses/"
-cp "$root/docs/build/"{luanti-5.18.1,codebot}"-$os.patch" "$resources/patches/"
+cp "$root/docs/build/luanti-5.18.1-$os.patch" "$resources/patches/"
 if [[ $os == macos ]]; then
     codesign --force --deep -s - "$app"
     codesign --verify --deep --strict "$app"
@@ -113,7 +109,7 @@ if [[ -z ${MINECLONIA:-} ]]; then
     bash "$root/tests/get_mineclonia.sh" "$work/game"
     export MINECLONIA=$work/game/mineclonia
 fi
-CODEBOT_TEST_MOD="$mods/codebot" LUANTI_EXE="$exe" WORKER_TESTS=active \
+CODEBOT_TEST_MOD="$work/codebot" LUANTI_EXE="$exe" WORKER_TESTS=active \
     bash "$root/tests/run.sh" 'worker: automatic worker serves frozen game steps'
 
 archive=$out/luanti-codebot-$platform

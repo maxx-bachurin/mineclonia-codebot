@@ -1,17 +1,235 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Trusted adapter loaded only by init.lua: starts the in-game worker state and thread.
 -- It receives FFI from the insecure environment and exposes only framed pipe methods.
-return function(ffi, sys, root, port, share, web_blob)
+local function create_desktop(ffi, C, root, port, share, web_blob,
+		remove_hook, pcall, type, tostring, tonumber, sub)
+	local in_ch, out_ch, ctrl_ch, L = nil, nil, nil, nil
+	local function destroy_channels()
+		if in_ch ~= nil then pcall(C.channel_destroy, in_ch); in_ch = nil end
+		if out_ch ~= nil then pcall(C.channel_destroy, out_ch); out_ch = nil end
+		if ctrl_ch ~= nil then pcall(C.channel_destroy, ctrl_ch); ctrl_ch = nil end
+	end
+	local function fail_before_thread(reason)
+		if L ~= nil then pcall(C.lua_close, L); L = nil end
+		destroy_channels()
+		return nil, reason
+	end
+	local function make_channel(what)
+		local box = ffi.new("uint32_t[1]")
+		local rc = C.channel_create(65536, box)
+		if rc ~= 0 then return nil, "cannot create worker " .. what .. " channel" end
+		return tonumber(box[0])
+	end
+	local id, why = make_channel("input")
+	if id == nil then return fail_before_thread(why) end
+	in_ch = id
+	id, why = make_channel("output")
+	if id == nil then return fail_before_thread(why) end
+	out_ch = id
+	id, why = make_channel("control")
+	if id == nil then return fail_before_thread(why) end
+	ctrl_ch = id
+	L = C.lua_newstate()
+	if L == nil then return fail_before_thread("cannot create worker Lua state") end
+	local function stack_string_at(idx)
+		local len = ffi.new("uint64_t[1]")
+		local ptr = C.lua_tolstring(L, idx, len)
+		if ptr == nil then return nil end
+		return ffi.string(ptr, tonumber(len[0]))
+	end
+	local function stack_string()
+		local text = stack_string_at(-1)
+		if text == nil then return "(no message)" end
+		return text
+	end
+	local ok_open, open_err = pcall(C.lua_openlibs, L)
+	if not ok_open then return fail_before_thread("cannot open worker Lua libraries: " .. tostring(open_err)) end
+	local loader = C.lua_loadfile(L, root .. "/src/worker_main.lua")
+	if loader ~= 0 then return fail_before_thread("cannot load worker_main.lua: " .. stack_string()) end
+	if C.lua_checkstack(L, 16) == 0 then
+		return fail_before_thread("worker Lua stack is full")
+	end
+	local function push(value)
+		local text = tostring(value)
+		C.lua_pushlstring(L, text, #text)
+	end
+	push(root); push(port); push(share); push(in_ch); push(out_ch); push(ctrl_ch); push(web_blob)
+	local rc = C.lua_pcall(L, 7, 1, 0)
+	if rc ~= 0 then return fail_before_thread("worker setup failed: " .. stack_string()) end
+	if C.lua_store_function(L) ~= 0 then
+		return fail_before_thread("worker returned no callable entry")
+	end
+	local tid_box = ffi.new("uint64_t[1]")
+	local ok_start, started = pcall(C.thread_start, L, tid_box)
+	if not ok_start or started ~= 0 then
+		return fail_before_thread("cannot start worker thread: " .. tostring(ok_start and started or started))
+	end
+	local thread_id = tonumber(tid_box[0])
+	if thread_id == nil or thread_id <= 0 then return fail_before_thread("cannot start worker thread") end
+
+	local state = "running"
+	local anchor = nil
+	local close_attempted = false
+	local writers_closed = false
+	local broken = false
+	local out_buf, out_pos = "", 1
+	local read_buf = ffi.new("uint8_t[65536]")
+	local function flush()
+		if broken then return false end
+		local written = ffi.new("uint64_t[1]")
+		while out_pos <= #out_buf do
+			local remaining = #out_buf - out_pos + 1
+			local ptr = ffi.cast("const char *", out_buf) + (out_pos - 1)
+			local wr = C.channel_write(in_ch, ptr, remaining, written)
+			if wr ~= 0 then broken = true; return false end
+			local n = tonumber(written[0])
+			if n and n > 0 then
+				out_pos = out_pos + n
+			else
+				if out_pos > 1 then out_buf = sub(out_buf, out_pos); out_pos = 1 end
+				return true
+			end
+		end
+		out_buf, out_pos = "", 1
+		return true
+	end
+	local function send(bytes)
+		remove_hook()
+		if state ~= "running" or broken or type(bytes) ~= "string" then return false end
+		if #bytes > 1048576 then return false end
+		if (#out_buf - out_pos + 1) + #bytes > 4194304 then return false end
+		out_buf = out_buf .. bytes
+		return flush()
+	end
+	local function send_now(bytes)
+		remove_hook()
+		if state ~= "running" or broken or type(bytes) ~= "string" or #bytes > 65536 then return false end
+		local written = ffi.new("uint64_t[1]")
+		local offset = 0
+		while offset < #bytes do
+			local ptr = ffi.cast("const char *", bytes) + offset
+			local wr = C.channel_write(ctrl_ch, ptr, #bytes - offset, written)
+			if wr ~= 0 then broken = true; return false end
+			local n = tonumber(written[0])
+			if not n or n <= 0 then return false end
+			offset = offset + n
+		end
+		return true
+	end
+	local function is_broken()
+		remove_hook()
+		return broken
+	end
+	local function step()
+		remove_hook()
+		if state == "closed" or state == "stopping" then return nil end
+		flush()
+		if broken then return nil end
+		local all = ""
+		local got = ffi.new("uint64_t[1]")
+		while #all < 2097152 do
+			local rd = C.channel_read(out_ch, read_buf, 65536, got)
+			if rd == 1 then
+				local n = tonumber(got[0])
+				if not n or n <= 0 then break end
+				all = all .. ffi.string(read_buf, n)
+			elseif rd == 2 or rd == 0 then
+				break
+			else
+				broken = true; return nil
+			end
+		end
+		if all == "" then return nil end
+		return all
+	end
+	local function cleanup_after_join()
+		state = "closed"
+		broken = true
+		if L ~= nil then pcall(C.lua_close, L); L = nil end
+		destroy_channels()
+		return true
+	end
+	local function finish_join()
+		if anchor ~= nil then
+			pcall(ffi.gc, anchor, nil)
+			anchor = nil
+		end
+		return cleanup_after_join()
+	end
+	local function stop_writers()
+		if writers_closed then return end
+		writers_closed = true
+		if in_ch ~= nil then pcall(C.channel_close_write, in_ch) end
+		if ctrl_ch ~= nil then pcall(C.channel_close_write, ctrl_ch) end
+	end
+	local function timed_join()
+		if state == "closed" then return true end
+		if close_attempted then return false end
+		close_attempted = true
+		state = "stopping"
+		stop_writers()
+		local joined = C.thread_join(thread_id, 2000)
+		if joined ~= 0 then return false end
+		return cleanup_after_join()
+	end
+	local function stop()
+		remove_hook()
+		if state == "closed" then return true end
+		if state == "running" then
+			state = "stopping"
+			stop_writers()
+		end
+		return false
+	end
+	local function reap()
+		remove_hook()
+		if state == "closed" then return true end
+		if state ~= "stopping" or close_attempted then return false end
+		local joined = C.thread_join(thread_id, 0)
+		if joined ~= 0 then return false end
+		return finish_join()
+	end
+	local function close()
+		remove_hook()
+		if state == "closed" then return true end
+		if state == "running" then stop() end
+		local ok = timed_join()
+		if ok and anchor ~= nil then
+			pcall(ffi.gc, anchor, nil)
+			anchor = nil
+		end
+		return ok
+	end
+	local function addresses() remove_hook(); return nil, nil end
+	anchor = ffi.gc(ffi.new("uint8_t[1]"), function()
+		if state == "closed" then return end
+		pcall(remove_hook)
+		pcall(timed_join)
+	end)
+	return {send = send, send_now = send_now, step = step, is_broken = is_broken,
+		close = close, stop = stop, reap = reap, addresses = addresses}
+end
+
+return function(ffi, sys, root, port, share, web_blob, bind_native)
 	local remove_hook = sys.remove_hook
 	remove_hook()
 	local pcall, type, tostring, tonumber = sys.pcall, sys.type, sys.tostring, sys.tonumber
 	local sub = sys.sub
 	if ffi == nil then return nil, "LuaJIT FFI is not available" end
-	if ffi.os ~= "Linux" or ffi.arch ~= "x64" then return nil, "worker needs Linux x86-64" end
 	if type(root) ~= "string" or root == "" or #root > 4096 then return nil, "bad worker root" end
 	if type(port) ~= "number" or port % 1 ~= 0 or port < 1 or port > 65535 then return nil, "bad worker port" end
 	if type(share) ~= "string" then share = "off" end
 	if type(web_blob) ~= "string" or #web_blob > 16777216 then return nil, "bad worker web files" end
+
+	local native, native_error = bind_native(ffi, pcall, sys.gsub, tostring)
+	if native_error then return nil, native_error end
+	if native then
+		return create_desktop(ffi, native, root, port, share, web_blob,
+			remove_hook, pcall, type, tostring, tonumber, sub)
+	end
+	if ffi.os ~= "Linux" or ffi.arch ~= "x64" then
+		return nil, "worker needs Linux x86-64 or a supported patched desktop client"
+	end
 	local ok_decl, decl_err = pcall(ffi.cdef, [[
 		struct codebot_worker_pollfd { int fd; short events; short revents; };
 		struct codebot_worker_timespec { long tv_sec; long tv_nsec; };

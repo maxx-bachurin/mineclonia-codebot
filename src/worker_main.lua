@@ -10,38 +10,43 @@ if type(in_fd) ~= "number" or type(out_fd) ~= "number" or type(ctrl_fd) ~= "numb
 if type(web_blob) ~= "string" or #web_blob > 16777216 then error("worker: bad web files", 0) end
 
 local ffi = require("ffi")
-local ok_decl, decl_err = pcall(ffi.cdef, [[
-	struct codebot_worker_pollfd2 { int fd; short events; short revents; };
-	struct codebot_worker_timespec2 { long tv_sec; long tv_nsec; };
-	long codebot_worker2_read(int fd, void *buf, unsigned long count) __asm__("read");
-	long codebot_worker2_write(int fd, const void *buf, unsigned long count) __asm__("write");
-	int codebot_worker2_poll(struct codebot_worker_pollfd2 *fds, unsigned long nfds, int timeout) __asm__("poll");
-	int codebot_worker2_clock_gettime(int clk, struct codebot_worker_timespec2 *tp) __asm__("clock_gettime");
-	unsigned char *codebot_worker2_SHA1(const unsigned char *d, unsigned long n, unsigned char *md) __asm__("SHA1");
-	unsigned long codebot_worker2_compressBound(unsigned long n) __asm__("compressBound");
-	int codebot_worker2_compress2(unsigned char *dest, unsigned long *destLen, const unsigned char *source, unsigned long sourceLen, int level) __asm__("compress2");
-	int codebot_worker2_uncompress(unsigned char *dest, unsigned long *destLen, const unsigned char *source, unsigned long sourceLen) __asm__("uncompress");
-	int codebot_worker2_EVP_EncodeBlock(unsigned char *t, const unsigned char *f, int n) __asm__("EVP_EncodeBlock");
-	int codebot_worker2_EVP_DecodeBlock(unsigned char *t, const unsigned char *f, int n) __asm__("EVP_DecodeBlock");
-]])
-if not ok_decl then error("worker: ABI declarations failed: " .. tostring(decl_err), 0) end
+local bind_native = dofile(root .. "/src/worker_native.lua")
+local native, native_error = bind_native(ffi, pcall, string.gsub, tostring)
+if native_error then error("worker: " .. native_error, 0) end
 local C = ffi.C
-local symbol_checks = {
-	{"read", function() return C.codebot_worker2_read end},
-	{"write", function() return C.codebot_worker2_write end},
-	{"poll", function() return C.codebot_worker2_poll end},
-	{"clock_gettime", function() return C.codebot_worker2_clock_gettime end},
-	{"SHA1", function() return C.codebot_worker2_SHA1 end},
-	{"compressBound", function() return C.codebot_worker2_compressBound end},
-	{"compress2", function() return C.codebot_worker2_compress2 end},
-	{"uncompress", function() return C.codebot_worker2_uncompress end},
-	{"EVP_EncodeBlock", function() return C.codebot_worker2_EVP_EncodeBlock end},
-	{"EVP_DecodeBlock", function() return C.codebot_worker2_EVP_DecodeBlock end},
-}
-for i = 1, #symbol_checks do
-	local entry = symbol_checks[i]
-	local ok, symbol = pcall(entry[2])
-	if not ok or symbol == nil then error("worker: missing symbol " .. entry[1], 0) end
+if not native then
+	local ok_decl, decl_err = pcall(ffi.cdef, [[
+		struct codebot_worker_pollfd2 { int fd; short events; short revents; };
+		struct codebot_worker_timespec2 { long tv_sec; long tv_nsec; };
+		long codebot_worker2_read(int fd, void *buf, unsigned long count) __asm__("read");
+		long codebot_worker2_write(int fd, const void *buf, unsigned long count) __asm__("write");
+		int codebot_worker2_poll(struct codebot_worker_pollfd2 *fds, unsigned long nfds, int timeout) __asm__("poll");
+		int codebot_worker2_clock_gettime(int clk, struct codebot_worker_timespec2 *tp) __asm__("clock_gettime");
+		unsigned char *codebot_worker2_SHA1(const unsigned char *d, unsigned long n, unsigned char *md) __asm__("SHA1");
+		unsigned long codebot_worker2_compressBound(unsigned long n) __asm__("compressBound");
+		int codebot_worker2_compress2(unsigned char *dest, unsigned long *destLen, const unsigned char *source, unsigned long sourceLen, int level) __asm__("compress2");
+		int codebot_worker2_uncompress(unsigned char *dest, unsigned long *destLen, const unsigned char *source, unsigned long sourceLen) __asm__("uncompress");
+		int codebot_worker2_EVP_EncodeBlock(unsigned char *t, const unsigned char *f, int n) __asm__("EVP_EncodeBlock");
+		int codebot_worker2_EVP_DecodeBlock(unsigned char *t, const unsigned char *f, int n) __asm__("EVP_DecodeBlock");
+	]])
+	if not ok_decl then error("worker: ABI declarations failed: " .. tostring(decl_err), 0) end
+	local symbol_checks = {
+		{"read", function() return C.codebot_worker2_read end},
+		{"write", function() return C.codebot_worker2_write end},
+		{"poll", function() return C.codebot_worker2_poll end},
+		{"clock_gettime", function() return C.codebot_worker2_clock_gettime end},
+		{"SHA1", function() return C.codebot_worker2_SHA1 end},
+		{"compressBound", function() return C.codebot_worker2_compressBound end},
+		{"compress2", function() return C.codebot_worker2_compress2 end},
+		{"uncompress", function() return C.codebot_worker2_uncompress end},
+		{"EVP_EncodeBlock", function() return C.codebot_worker2_EVP_EncodeBlock end},
+		{"EVP_DecodeBlock", function() return C.codebot_worker2_EVP_DecodeBlock end},
+	}
+	for i = 1, #symbol_checks do
+		local entry = symbol_checks[i]
+		local ok, symbol = pcall(entry[2])
+		if not ok or symbol == nil then error("worker: missing symbol " .. entry[1], 0) end
+	end
 end
 
 local MAX_JSON = 262144
@@ -60,9 +65,13 @@ local function copy_buf(s)
 end
 local function sha1(s)
 	if type(s) ~= "string" or #s > MAX_ADAPTER then error("sha1 expects a bounded string", 2) end
-	local buf, n = copy_buf(s)
 	local md = ffi.new("unsigned char[20]")
-	if C.codebot_worker2_SHA1(buf, n, md) == nil then error("sha1 failed", 2) end
+	if native then
+		if native.sha1(s, #s, md) ~= 0 then error("sha1 failed", 2) end
+	else
+		local buf, n = copy_buf(s)
+		if C.codebot_worker2_SHA1(buf, n, md) == nil then error("sha1 failed", 2) end
+	end
 	local raw = ffi.string(md, 20)
 	return (raw:gsub(".", function(c) return string.format("%02x", string.byte(c)) end))
 end
@@ -70,9 +79,16 @@ local function encode_base64(s)
 	if type(s) ~= "string" or #s > MAX_ADAPTER then error("base64 encode expects a bounded string", 2) end
 	local n = #s
 	if n == 0 then return "" end
-	local buf = copy_buf(s)
 	local cap = 4 * math.floor((n + 2) / 3) + 1
 	local out = ffi.new("unsigned char[?]", cap)
+	if native then
+		local out_len = ffi.new("uint64_t[1]")
+		if native.base64_encode(s, n, ffi.cast("char *", out), cap, out_len) ~= 0 then
+			error("base64 encode failed", 2)
+		end
+		return ffi.string(out, tonumber(out_len[0]))
+	end
+	local buf = copy_buf(s)
 	local written = C.codebot_worker2_EVP_EncodeBlock(out, buf, n)
 	if written < 0 then error("base64 encode failed", 2) end
 	return ffi.string(out, written)
@@ -86,18 +102,38 @@ local function decode_base64(s)
 	local body = s:sub(1, n - pad)
 	if body == "" and pad > 0 then error("invalid base64", 2) end
 	if not body:match("^[A-Za-z0-9+/]*$") then error("invalid base64", 2) end
-	local buf = copy_buf(s)
 	local out = ffi.new("unsigned char[?]", math.floor(n / 4) * 3)
+	if native then
+		local out_len = ffi.new("uint64_t[1]")
+		if native.base64_decode(s, n, ffi.cast("char *", out),
+				math.floor(n / 4) * 3, out_len) ~= 0 then
+			error("invalid base64", 2)
+		end
+		return ffi.string(out, tonumber(out_len[0]))
+	end
+	local buf = copy_buf(s)
 	local size = C.codebot_worker2_EVP_DecodeBlock(out, buf, n)
 	if size < 0 or size < pad then error("invalid base64", 2) end
 	return ffi.string(out, size - pad)
 end
 local function compress_fixed(s)
 	if type(s) ~= "string" or #s > MAX_ADAPTER then error("compress expects a bounded string", 2) end
-	local buf, n = copy_buf(s)
-	local cap = tonumber(C.codebot_worker2_compressBound(n))
+	local n = #s
+	local cap
+	if native then
+		cap = tonumber(native.compress_bound(n))
+	else
+		cap = tonumber(C.codebot_worker2_compressBound(n))
+	end
 	if not cap or cap < 1 or cap > 2 * MAX_ADAPTER then error("compression failed", 2) end
 	local out = ffi.new("unsigned char[?]", cap)
+	if native then
+		local out_len = ffi.new("uint64_t[1]")
+		local rc = native.compress(s, n, ffi.cast("char *", out), cap, out_len)
+		if rc ~= 0 then error("compression failed: " .. tostring(rc), 2) end
+		return ffi.string(out, tonumber(out_len[0]))
+	end
+	local buf = copy_buf(s)
 	local outlen = ffi.new("unsigned long[1]", cap)
 	local rc = C.codebot_worker2_compress2(out, outlen, buf, n, 6)
 	if rc ~= 0 then error("compression failed: " .. tostring(rc), 2) end
@@ -105,9 +141,19 @@ local function compress_fixed(s)
 end
 local function decompress_fixed(s)
 	if type(s) ~= "string" or #s > MAX_ADAPTER then error("decompress expects a bounded string", 2) end
-	local buf, n = copy_buf(s)
+	local n = #s
 	local cap = MAX_JSON + 1
 	local out = ffi.new("unsigned char[?]", cap)
+	if native then
+		local out_len = ffi.new("uint64_t[1]")
+		local rc = native.uncompress(s, n, ffi.cast("char *", out), cap, out_len)
+		if rc == 1 then error("decompressed data is too long", 2) end
+		if rc ~= 0 then error("decompression failed: " .. tostring(rc), 2) end
+		local size = tonumber(out_len[0])
+		if size > MAX_JSON then error("decompressed data is too long", 2) end
+		return ffi.string(out, size)
+	end
+	local buf = copy_buf(s)
 	local outlen = ffi.new("unsigned long[1]", cap)
 	local rc = C.codebot_worker2_uncompress(out, outlen, buf, n)
 	if rc ~= 0 then error("decompression failed: " .. tostring(rc), 2) end
@@ -115,8 +161,9 @@ local function decompress_fixed(s)
 	if size > MAX_JSON then error("decompressed data is too long", 2) end
 	return ffi.string(out, size)
 end
-local ts_buf = ffi.new("struct codebot_worker_timespec2[1]")
+local ts_buf = not native and ffi.new("struct codebot_worker_timespec2[1]") or nil
 local function clock_us()
+	if native then return tonumber(native.monotonic_us()) end
 	if C.codebot_worker2_clock_gettime(1, ts_buf) ~= 0 then return os_clock() * 1000000 end
 	return tonumber(ts_buf[0].tv_sec) * 1000000 + math.floor(tonumber(ts_buf[0].tv_nsec) / 1000)
 end
@@ -200,6 +247,24 @@ local out_buf, out_pos, out_closed = "", 1, false
 local EAGAIN, EINTR = 11, 4
 local function flush_out()
 	if out_closed then return false end
+	if native then
+		local written = ffi.new("uint64_t[1]")
+		while out_pos <= #out_buf do
+			local remaining = #out_buf - out_pos + 1
+			local ptr = ffi.cast("const char *", out_buf) + (out_pos - 1)
+			local rc = native.channel_write(out_fd, ptr, remaining, written)
+			if rc ~= 0 then out_closed = true; return false end
+			local n = tonumber(written[0])
+			if n and n > 0 then
+				out_pos = out_pos + n
+			else
+				if out_pos > 1 then out_buf = out_buf:sub(out_pos); out_pos = 1 end
+				return true
+			end
+		end
+		out_buf, out_pos = "", 1
+		return true
+	end
 	while out_pos <= #out_buf do
 		local remaining = #out_buf - out_pos + 1
 		local ptr = ffi.cast("const char *", out_buf) + (out_pos - 1)
@@ -351,6 +416,25 @@ local in_buf, in_closed = "", false
 local read_buf = ffi.new("uint8_t[65536]")
 local function read_pipe()
 	if in_closed then return end
+	if native then
+		local got = ffi.new("uint64_t[1]")
+		while #in_buf < MAX_FRAME do
+			local rc = native.channel_read(in_fd, read_buf, 65536, got)
+			if rc == 1 then
+				local n = tonumber(got[0])
+				if not n or n <= 0 then break end
+				in_buf = in_buf .. ffi.string(read_buf, n)
+				if #in_buf > MAX_FRAME + 65536 then error("worker input overflow", 0) end
+			elseif rc == 2 then
+				in_closed = true; break
+			elseif rc == 0 then
+				break
+			else
+				in_closed = true; break
+			end
+		end
+		return
+	end
 	while #in_buf < MAX_FRAME do
 		local n = tonumber(C.codebot_worker2_read(in_fd, read_buf, 65536))
 		if n and n > 0 then
@@ -413,6 +497,25 @@ end
 local ctrl_buf, ctrl_closed = "", false
 local function read_ctrl_pipe()
 	if ctrl_closed then return end
+	if native then
+		local got = ffi.new("uint64_t[1]")
+		while #ctrl_buf < MAX_FRAME do
+			local rc = native.channel_read(ctrl_fd, read_buf, 65536, got)
+			if rc == 1 then
+				local n = tonumber(got[0])
+				if not n or n <= 0 then break end
+				ctrl_buf = ctrl_buf .. ffi.string(read_buf, n)
+				if #ctrl_buf > MAX_FRAME + 65536 then error("worker control overflow", 0) end
+			elseif rc == 2 then
+				ctrl_closed = true; break
+			elseif rc == 0 then
+				break
+			else
+				ctrl_closed = true; break
+			end
+		end
+		return
+	end
 	while #ctrl_buf < MAX_FRAME do
 		local n = tonumber(C.codebot_worker2_read(ctrl_fd, read_buf, 65536))
 		if n and n > 0 then
@@ -461,7 +564,7 @@ local function expire_pending()
 	end
 	for i = 1, #expired do settle_pending(expired[i], paused_reply, nil) end
 end
-local poll_buf = ffi.new("struct codebot_worker_pollfd2[2]")
+local poll_buf = not native and ffi.new("struct codebot_worker_pollfd2[2]") or nil
 local function run_loop()
 	while not stop do
 		read_ctrl_pipe()
@@ -477,9 +580,13 @@ local function run_loop()
 		expire_pending()
 		flush_out()
 		if stop then break end
-		poll_buf[0].fd = in_fd; poll_buf[0].events = 1; poll_buf[0].revents = 0
-		poll_buf[1].fd = ctrl_fd; poll_buf[1].events = 1; poll_buf[1].revents = 0
-		C.codebot_worker2_poll(poll_buf, 2, pending_count > 0 and 5 or 10)
+		if native then
+			native.wait(in_fd, ctrl_fd, pending_count > 0 and 5 or 10)
+		else
+			poll_buf[0].fd = in_fd; poll_buf[0].events = 1; poll_buf[0].revents = 0
+			poll_buf[1].fd = ctrl_fd; poll_buf[1].events = 1; poll_buf[1].revents = 0
+			C.codebot_worker2_poll(poll_buf, 2, pending_count > 0 and 5 or 10)
+		end
 	end
 end
 local anchor = nil
@@ -498,14 +605,6 @@ local function entry(_)
 	end
 	return nil
 end
-local callback = ffi.cast("void *(*)(void *)", entry)
-_G.__codebot_worker_callback = callback
-local words = ffi.new("uintptr_t[1]")
-words[0] = ffi.cast("uintptr_t", callback)
-local bytes = ffi.cast("uint8_t *", words)
-local lo, hi = 0, 0
-for i = 0, 3 do lo = lo + bytes[i] * (2 ^ (8 * i)) end
-for i = 4, 7 do hi = hi + bytes[i] * (2 ^ (8 * (i - 4))) end
 local started_sock, sock_reason = socket_factory(ffi, port, std_sys, share ~= "off")
 if not started_sock then error("worker listener: " .. tostring(sock_reason), 0) end
 sock = started_sock
@@ -514,4 +613,15 @@ io = nil; os = nil; debug = nil; package = nil; require = nil
 loadfile = nil; dofile = nil; load = nil; loadstring = nil
 getfenv = nil; setfenv = nil; module = nil; newproxy = nil; collectgarbage = nil
 if _G ~= nil then _G.ffi = nil end
+if native then
+	return entry
+end
+local callback = ffi.cast("void *(*)(void *)", entry)
+_G.__codebot_worker_callback = callback
+local words = ffi.new("uintptr_t[1]")
+words[0] = ffi.cast("uintptr_t", callback)
+local bytes = ffi.cast("uint8_t *", words)
+local lo, hi = 0, 0
+for i = 0, 3 do lo = lo + bytes[i] * (2 ^ (8 * i)) end
+for i = 4, 7 do hi = hi + bytes[i] * (2 ^ (8 * (i - 4))) end
 return tostring(lo), tostring(hi)

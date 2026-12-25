@@ -11,7 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Choose **More → Clear** to remove the blocks from the editor. Confirm first and use **My programs → History** to recover your work.
 - **My programs** now has **Saved** and **History** tabs. You can restore or delete up to 20 automatic versions, including loose blocks.
 - On compatible Linux builds, local single-player worlds can keep the editor and AI helper available during a pause. Codebot chooses the mode automatically. Only the game can apply or run a program.
-- GitHub Releases includes the standalone `codebot.zip` mod and experimental Luanti 5.18.1 clients for Windows x64 and Apple Silicon macOS. Each client includes its matching LuaJIT worker patches and Codebot mod. The macOS app is ad hoc signed and requires macOS 26 or later.
+- GitHub Releases offers experimental Luanti 5.18.1 clients for Windows x64 and Apple Silicon macOS with the native LuaJIT worker patches. Install the standalone `codebot.zip` separately to use the matching adapter. The macOS app is ad hoc signed and requires macOS 26 or later.
 - In these worlds you can send one program per agent while paused, cancel it while it waits, or let the game install and optionally start it on resume.
 - Block editor in the browser, made with Blockly: drag blocks, then copy the program into the game. Works without internet, and fits on a computer, a tablet and a phone.
 - The page can be used on a tablet in the home network or over Tailscale, connected with a QR code or six digits. Off by default.

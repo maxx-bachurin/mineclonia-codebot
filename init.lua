@@ -167,6 +167,7 @@ if local_port ~= 0 then
 				tostring = env.tostring,
 				tonumber = env.tonumber,
 				sub = env.string.sub,
+				gsub = env.string.gsub,
 				remove_hook = env.debug.sethook,
 			}
 			local socket_factory, socket_load_error = adapter("socket.lua")
@@ -191,9 +192,10 @@ if local_port ~= 0 then
 			end
 			if want_worker and web_blob ~= nil and worker_error == nil and fallback_obj ~= nil then
 				local host_factory, host_load_error = adapter("worker_host.lua")
-				if host_factory then
+				local bind_native, native_load_error = adapter("worker_native.lua")
+				if host_factory and bind_native then
 					local ok_host, host_obj, host_reason = env.pcall(host_factory, ffi_obj, host_sys,
-						dir, local_port, share_mode, web_blob)
+						dir, local_port, share_mode, web_blob, bind_native)
 					if ok_host and host_obj ~= nil then
 						worker_host_obj, worker_fallback = host_obj, fallback_obj
 					else
@@ -201,7 +203,7 @@ if local_port ~= 0 then
 							or ("worker adapter failed: " .. env.tostring(host_obj))
 					end
 				else
-					worker_error = host_load_error
+					worker_error = host_load_error or native_load_error
 				end
 			end
 			if worker_host_obj == nil and worker_server == nil then

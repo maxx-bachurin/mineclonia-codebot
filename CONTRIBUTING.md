@@ -73,10 +73,12 @@ tests/web/run.py
    ```
 
 GitHub Actions tests branches and pull requests too. Only a newly pushed
-`vMAJOR.MINOR.PATCH` tag can publish. After the tests and both patched
-desktop builds pass, the publishing job verifies the tag and mod checksum.
-The GitHub Release includes the matching notes, `codebot.zip`, its checksum,
-both desktop ZIPs, their patched Luanti sources and `desktop.sha256`.
+`vMAJOR.MINOR.PATCH` tag can publish. After the mod tests pass, the
+publishing job verifies the tag and publishes `codebot.zip`, its checksum
+and the matching notes. Once that release is visible, push the matching
+`luanti-vMAJOR.MINOR.PATCH` tag for the desktop clients. After both builds
+pass their worker test, the desktop job publishes their ZIPs, patched
+Luanti sources and `desktop.sha256` in a separate release.
 It uses the built-in GitHub token. No personal token is required.
 
 If a test runner fails temporarily, rerun the failed jobs on GitHub.

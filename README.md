@@ -33,12 +33,13 @@ Then select your Mineclonia world, click **Select Mods** and enable Codebot.
 You can play and copy programs through the clipboard with the default settings.
 For **Open page**, direct transfers and MCP, [enable the local server](#direct-connection).
 
-GitHub Releases also includes experimental Luanti 5.18.1 clients with Codebot already bundled.
+GitHub Releases also offers experimental Luanti 5.18.1 clients for the Codebot worker.
 Choose `luanti-codebot-windows-x64.zip` for Windows x64 or
 `luanti-codebot-macos-arm64.zip` for Apple Silicon on macOS 26 or later.
-The macOS app is ad hoc signed. Install Mineclonia through the game menu
-and enable the bundled Codebot mod for your world. The source repository
-has build instructions in `docs/build/README.md`.
+The macOS app is ad hoc signed. Install Mineclonia through the game menu,
+extract the separate `codebot.zip` into the client's `mods/` directory and
+enable Codebot for your world. The source repository has build
+instructions in `docs/build/README.md`.
 
 ### Where to find the files
 
@@ -222,7 +223,7 @@ for its server and optional worker.
 
 Keep the world open. In single-player on compatible Linux x86-64 builds with glibc and LuaJIT, Codebot automatically serves the editor and MCP on a separate thread inside Luanti when `codebot_local_share` is `off`. This requires no additional installation. The game log reports the selected mode.
 
-The experimental clients for Windows x64 and Apple Silicon macOS also support this mode with their matching Codebot copies. Stock builds on those platforms use the regular server.
+The experimental clients for Windows x64 and Apple Silicon macOS also support this mode using the adapters in `codebot.zip`. Stock builds on those platforms use the regular server.
 
 If the world stops updating for two seconds, the editor shows a pause notice. A stalled game can look the same. You can still open the page, edit blocks and save local copies. The helper can read the last program, see your draft and suggest examples.
 
