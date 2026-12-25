@@ -22,11 +22,20 @@ game=${MINECLONIA:-$HOME/.minetest/games/mineclonia}
 u=$(mktemp -d "${DIRECT:-${TMPDIR:-/tmp}}/codebot.XXXXXX"); clean=("$u")
 cleanup() { for d in "${clean[@]}"; do rm -rf "$d"; done; }
 trap cleanup EXIT
+# Luanti 5.18 resolves mod symlinks. The player mocks, probe and log checks
+# need the actual Lua source paths to be under mods/codebot/.
+stage_mods() {
+	local mods=$1/mods
+	mkdir -p "$mods/codebot" || return 1
+	cp -R "$root"/{init.lua,mod.conf,settingtypes.txt,src,locale,textures,web} "$mods/codebot/" || return 1
+	# Keep shared browser fixtures inside the test mod's readable directory.
+	cp -R "$root/tests/codebot_tests" "$mods/" || return 1
+	cp "$root/tests/web"/{lua,vectors}.json "$mods/codebot_tests/" || return 1
+	ln -s "$root/tests/codebot_singleplayer" "$mods/aaa_codebot_singleplayer"
+}
 mkdir -p "$u"/{games,mods,worlds/w}
 ln -s "$game" "$u/games/mineclonia"
-ln -s "$root" "$u/mods/codebot"
-ln -s "$root/tests/codebot_tests" "$u/mods/codebot_tests"
-ln -s "$root/tests/codebot_singleplayer" "$u/mods/aaa_codebot_singleplayer"
+stage_mods "$u" || exit 1
 cat > "$u/worlds/w/world.mt" <<W
 gameid = mineclonia
 backend = dummy
@@ -62,7 +71,7 @@ boot() {
 	local code=$?
 	if [[ $code = 124 || $code = 137 ]]; then echo "FAIL: stopped after ${TIMEOUT:-600} s"; return 1; fi
 	if [ $code = 153 ]; then echo "FAIL: the log grew over 200 MB"; return 1; fi
-	if [ $code -ne 0 ]; then echo "FAIL: server exited with code $code"; return 1; fi
+	if [ $code -ne 0 ]; then echo "FAIL: server exited with code $code"; tail -30 "$u/out.txt"; return 1; fi
 	grep -aE '^(FAIL|SUMMARY|NOTE )' "$u/out.txt"
 	# Errors and warnings that name the mod count as failures, except those the tests provoke.
 	grep -aE '(ERROR|WARNING)\[' "$u/out.txt" | grep -a 'mods/codebot/' && { echo "FAIL: codebot errors or warnings in the log"; return 1; }
@@ -188,9 +197,7 @@ worker_boot() {
 	w=$(mktemp -d "${TMPDIR:-/tmp}/codebot-worker.XXXXXX"); clean+=("$w")
 	mkdir -p "$w"/{games,mods,worlds/w}
 	ln -s "$game" "$w/games/mineclonia"
-	ln -s "$root" "$w/mods/codebot"
-	ln -s "$root/tests/codebot_tests" "$w/mods/codebot_tests"
-	ln -s "$root/tests/codebot_singleplayer" "$w/mods/aaa_codebot_singleplayer"
+	stage_mods "$w" || return 1
 	cat > "$w/worlds/w/world.mt" <<W
 gameid = mineclonia
 backend = dummy
@@ -224,7 +231,7 @@ W
 	local code=$?
 	if [[ $code = 124 || $code = 137 ]]; then echo "FAIL: worker stopped after ${TIMEOUT:-600} s"; return 1; fi
 	if [ $code = 153 ]; then echo "FAIL: worker log grew over 200 MB"; return 1; fi
-	if [ $code -ne 0 ]; then echo "FAIL: worker server exited with code $code"; return 1; fi
+	if [ $code -ne 0 ]; then echo "FAIL: worker server exited with code $code"; tail -30 "$w/out.txt"; return 1; fi
 	grep -aE '^(FAIL|SUMMARY|NOTE )' "$w/out.txt"
 	if grep -aq '^SUMMARY passed=0 failed=0$' "$w/out.txt"; then echo "FAIL: worker boot ran zero tests"; return 1; fi
 	grep -aE '(ERROR|WARNING)\[' "$w/out.txt" | grep -a 'mods/codebot/' && { echo "FAIL: codebot errors or warnings in worker log"; return 1; }

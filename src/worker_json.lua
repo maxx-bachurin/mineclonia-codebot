@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- Bounded strict JSON decoder for the in-process worker (spec 7.13).
+-- Bounded strict JSON decoder shared by the editor and the in-process worker.
 local M = {}
 
 local MAX_TEXT = 262144
@@ -20,7 +20,8 @@ end
 function M.decode(text, null_sentinel, max_text)
 	local limit = type(max_text) == "number" and max_text or MAX_TEXT
 	if type(text) ~= "string" or #text > limit then return nil, "invalid JSON text" end
-	if null_sentinel == nil then null_sentinel = {} end
+	-- Game callers use nil for JSON null, including empty program bodies.
+	-- The worker supplies an explicit sentinel to distinguish null from absent.
 	local pos, len = 1, #text
 	local function fail(why) error({json = why}, 0) end
 	local function skip()

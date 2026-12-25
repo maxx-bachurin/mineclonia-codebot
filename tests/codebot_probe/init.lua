@@ -11,7 +11,14 @@ local at_work = false
 local function is_socket(i) return find(i.source, "/codebot/src/socket.lua", 1, true) end
 -- Foreign code may never run while the module with the sockets is on the stack: it could take its inner functions from there and call them later under a hook.
 local function look_at_stack(what)
-	for at = 3, 40 do local i = real.getinfo(at, "fS"); if not i then return end; if is_socket(i) then P.grabbed[i.func] = true; leak("the stack of socket.lua in " .. what) end end
+	for at = 3, 40 do
+		local i = real.getinfo(at, "fS")
+		if not i then return end
+		if is_socket(i) then
+			if i.func then P.grabbed[i.func] = true end
+			leak("the stack of socket.lua in " .. what)
+		end
+	end
 end
 local function look(what, v)
 	P.calls = P.calls + 1; local t = real.type(v)
@@ -28,7 +35,15 @@ local known = {}
 local function know(t, depth) for _, v in pairs(t) do if real.type(v) == "function" then known[v] = true elseif real.type(v) == "table" and depth < 2 then know(v, depth + 1) end end end
 know(_G, 0)
 local function hook()
-	local i = real.getinfo(2, "fS"); if i and i.what ~= "C" and is_socket(i) then if P.calling and not P.grabbed[i.func] then leak("an inner function of socket.lua, line " .. i.linedefined) end; P.grabbed[i.func] = true end; if not i or i.what ~= "C" or known[i.func] then return end
+	local i = real.getinfo(2, "fS")
+	if not i then return end
+	-- Some engines expose source locations but omit the function itself.
+	if i.what ~= "C" and is_socket(i) then
+		if not i.func then P.hidden_socket = true; return end
+		if P.calling and not P.grabbed[i.func] then leak("an inner function of socket.lua, line " .. i.linedefined) end
+		P.grabbed[i.func] = true
+	end
+	if i.what ~= "C" or not i.func or known[i.func] then return end
 	-- Who called it, apart from functions in C (pcall) and those of this file?
 	for at = 3, 8 do local c = real.getinfo(at, "Sl"); if not c then return end
 		if ours(c) then P.hooked = P.hooked + 1; return leak("a function seen by debug.sethook, called in " .. match(c.source, "[^/]*$") .. ":" .. c.currentline) end
@@ -65,5 +80,13 @@ for _, name in ipairs({"parse_json", "log", "get_us_time", "write_json"}) do loc
 for _, name in ipairs({"register_globalstep", "register_on_shutdown"}) do local f = core[name]; core[name] = function(fn, ...)
 	if real.type(fn) == "function" then local e = getfenv(fn); look("the environment of a registered function", e); for k, v in pairs(e) do if e ~= _G then look("the environment of a registered function", v); if real.type(v) == "function" and not known[v] and not _G[k] then leak("an unknown function in the environment of a registered function: " .. tostring(k)) end end end end
 	if core.get_current_modname() ~= "codebot" then return f(fn, ...) end
-	return f(function(...) if P.stopped then return fn(...) end; at_work = true; set_hook(); fn(...); real.sethook(); at_work = false end, ...)
+	return f(function(...)
+		if P.stopped then return fn(...) end
+		at_work = true
+		set_hook()
+		local ok, err = real.pcall(fn, ...)
+		real.sethook()
+		at_work = false
+		if not ok then error(err, 0) end
+	end, ...)
 end end

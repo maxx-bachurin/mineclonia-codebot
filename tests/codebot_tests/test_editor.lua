@@ -775,7 +775,7 @@ test("share: addresses and players elsewhere", function()
 end)
 
 test("share: which addresses count", function()
-	local set = {local_share = "network", local_port = 18322}; local two; local L = dofile(core.get_modpath("codebot") .. "/src/link.lua")(codebot.registry, codebot.runtime, codebot.share, function() end, codebot.httpd, set)
+	local set = {local_share = "network", local_port = 18322}; local two; local L = dofile(core.get_modpath("codebot") .. "/src/link.lua")(codebot.registry, codebot.runtime, codebot.share, function() end, codebot.httpd, set, P.json.decode)
 	local function case(mode, home, tail) set.local_share = mode; two = {home, tail}; L.set_addresses(function() return two[1], two[2] end); return table.concat(L.addresses(), " ") end
 	local H, TS, HOTEL = "192.168.1.5", "100.101.1.2", "100.64.7.7"; eq(case("network", H, TS), H .. " " .. TS); eq(case("network", H, H), H); eq(case("network", nil, nil), ""); eq(case("network", "8.8.8.8", TS), TS); eq(case("tailscale", H, TS), TS); eq(case("tailscale", H, H), ""); eq(case("tailscale", HOTEL, HOTEL), "", "a hotel, no Tailscale"); eq(case("tailscale", HOTEL, TS), TS); eq(case("off", H, TS), "")
 	local function yes(peer, own) return L.accepts(peer, own) end

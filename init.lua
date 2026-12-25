@@ -6,13 +6,13 @@ local modpath = core.get_modpath("codebot")
 codebot.language = dofile(modpath .. "/src/language.lua")(modpath)
 codebot.blocks = dofile(modpath .. "/src/blocks.lua")
 codebot.program = dofile(modpath .. "/src/program.lua")(codebot.blocks)
+-- Use the worker's bounded decoder for editor input on the game thread too.
+local decode_json = dofile(modpath .. "/src/worker_json.lua").decode
 codebot.program.json = {
 	encode = function(value)
 		return core.write_json(value)
 	end,
-	decode = function(text)
-		return core.parse_json(text, nil, true)
-	end,
+	decode = decode_json,
 }
 codebot.compiler = dofile(modpath .. "/src/compiler.lua")(codebot.program)
 codebot.vm = dofile(modpath .. "/src/vm.lua")(codebot.blocks, codebot.compiler)
@@ -54,7 +54,7 @@ local link = dofile(modpath .. "/src/link.lua")(
 		if notify_link then return notify_link(player_name, id, message) end
 		return false
 	end,
-	codebot.httpd, codebot.settings)
+	codebot.httpd, codebot.settings, decode_json)
 codebot.link = link
 
 local editor_form = dofile(modpath .. "/src/editor_form.lua")(

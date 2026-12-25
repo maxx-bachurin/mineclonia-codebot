@@ -236,7 +236,7 @@ end)
 
 test("lua: the texts are Lua", function()
 	-- The texts that the page has to show (spec 7.11), written by tests/web/make_lua.py. Only read by the compiler, never run.
-	local list = core.parse_json(read(core.get_modpath("codebot_tests") .. "/../web/lua.json")); ok(#list >= 12); local long = 0
+	local list = core.parse_json(read(core.get_modpath("codebot_tests") .. "/lua.json")); ok(#list >= 12); local long = 0
 	for _, v in ipairs(list) do ok(P.validate(v.program), v.name .. ": not a program"); local f, err = loadstring(v.text, v.name); ok(f, v.name .. ": " .. tostring(err)); long = long + #v.text; no(v.text:find("\t") or v.text:find("\n\n") or v.text:find("^\n") or v.text:find("\n$"), v.name .. ": tabs or empty lines") end; ok(long > 5000)
 end)
 
@@ -255,7 +255,7 @@ end)
 -- Codes -------------------------------------------------------------------------------
 
 test("web: codes of programs made elsewhere", function()
-	local vectors = core.parse_json(read(core.get_modpath("codebot_tests") .. "/../web/vectors.json")); ok(#vectors >= 5)
+	local vectors = core.parse_json(read(core.get_modpath("codebot_tests") .. "/vectors.json")); ok(#vectors >= 5)
 	for _, v in ipairs(vectors) do
 		local want = assert(P.from_json(core.write_json(v.program)))
 		eq(codebot.share.decode(v.code), want, v.name); eq(codebot.share.decode(v.json), want, v.name .. " as JSON")

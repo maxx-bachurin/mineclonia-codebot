@@ -116,5 +116,7 @@ test("program: json", function()
 	end
 	eq(P.from_json(nil), nil)
 	eq(P.from_json('{"version":1}'), P.new(), "missing list means empty")
+	eq(P.from_json('{"version":1,"body":[{"type":"forever","body":null},{"type":"forever","body":null}]}'),
+		prog(B.new("forever"), B.new("forever")), "each null body becomes its own empty list")
 end)
 end

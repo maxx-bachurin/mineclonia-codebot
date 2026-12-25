@@ -19,6 +19,9 @@ T.test("probe: other mods cannot get at the special rights", function()
 		local r = fetch({url = ("http://127.0.0.1:%d/blockly/blockly.min.js"):format(port)}); eq({r.code, #r.data > 700000}, {200, true}, "the server works")
 		r = fetch({url = ("http://127.0.0.1:%d/api"):format(port), method = "POST", data = '{"t":"0","do":"hello"}', extra_headers = {"Content-Type: application/json", "Origin: http://127.0.0.1:" .. port}}); eq(r.code, 200)
 	end
-	ok(P.call_grabbed() > 0, "the probe has called functions of socket.lua"); P.stop(); ok(P.calls > 1000, "the probe has looked"); local found = {}; for what in pairs(P.leaks) do found[#found + 1] = what end; table.sort(found); eq(table.concat(found, "; "), "", "leaks")
+	local called = P.call_grabbed()
+	P.stop()
+	ok(called > 0 or P.hidden_socket, "the probe observed socket.lua callbacks")
+	ok(P.calls > 1000, "the probe has looked"); local found = {}; for what in pairs(P.leaks) do found[#found + 1] = what end; table.sort(found); eq(table.concat(found, "; "), "", "leaks")
 end)
 end

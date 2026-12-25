@@ -1,9 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 -- Keys, messages from the page, and the one shared place that replaces a program (spec 7.6, 7.7).
-return function(registry, runtime, share, notify, httpd, settings)
+return function(registry, runtime, share, notify, httpd, settings, decode_json)
 	local M = {}
 	local S = core.get_translator("codebot")
-	local MAX_TEXT = 262144
 	local MAX_PER_KEY = 5
 	local MAX_UNKNOWN = 20
 	local CODE_SECONDS = 600
@@ -813,9 +812,8 @@ return function(registry, runtime, share, notify, httpd, settings)
 	end
 
 	local function handle_request(text)
-		if type(text) ~= "string" or #text > MAX_TEXT then return unknown_response() end
-		local ok_parse, parsed = pcall(core.parse_json, text, nil, true)
-		if not ok_parse or type(parsed) ~= "table" then return unknown_response() end
+		local parsed = decode_json(text)
+		if type(parsed) ~= "table" then return unknown_response() end
 		local action = parsed["do"]
 		if action == "pair" then
 			if not take_rate("__unknown__", MAX_UNKNOWN) then return pair_busy_response() end

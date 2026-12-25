@@ -380,7 +380,7 @@ body[data-layout="middle"] #workspace {
 body[data-layout="middle"] #workspace .blocklyToolbox { padding-left: 0; padding-right: 0; }
 body[data-layout="middle"] #workspace .blocklyToolboxCategory { padding-right: 2px; border-left-width: 4px !important; }
 body[data-layout="middle"] #workspace .blocklyTreeRowContentContainer { padding-left: 3px; }
-body[data-layout="middle"] #workspace .blocklyToolboxCategoryLabel { font-size: 15px; }
+body[data-layout="middle"] #workspace .blocklyToolboxCategoryLabel { font-size: 14px; }
 #workspace .blocklyTreeRowContentContainer {
   display: flex;
   align-items: center;
