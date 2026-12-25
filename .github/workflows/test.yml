@@ -241,8 +241,55 @@ jobs:
             luanti-codebot-macos-arm64.zip luanti-codebot-macos-arm64-source.tar.gz
           )
           sha256sum "${desktop[@]}" > desktop.sha256
-          printf 'Patched Luanti 5.18.1 for Windows x64 and Apple Silicon macOS. Install Mineclonia and [download codebot.zip](https://github.com/%s/releases/download/%s/codebot.zip) separately.\n\nThe macOS app is ad hoc signed and requires macOS 26 or later.\n' \
-            "$GH_REPO" "$mod_tag" > notes.md
-          gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false \
-            --title "Patched Luanti 5.18.1 for Codebot $mod_tag" --notes-file notes.md \
-            "${desktop[@]}" desktop.sha256
+          assets=("${desktop[@]}" desktop.sha256)
+          view_release() {
+            gh release view "$GITHUB_REF_NAME" --json isDraft,assets
+          }
+          if ! release=$(view_release 2>/dev/null); then
+            printf 'Patched Luanti 5.18.1 for Windows x64 and Apple Silicon macOS. Install Mineclonia and [download codebot.zip](https://github.com/%s/releases/download/%s/codebot.zip) separately.\n\nThe macOS app is ad hoc signed and requires macOS 26 or later.\n' \
+              "$GH_REPO" "$mod_tag" > notes.md
+            if gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false \
+              --title "Patched Luanti 5.18.1 for Codebot $mod_tag" --notes-file notes.md \
+              "${assets[@]}"; then
+              exit 0
+            fi
+            # A release may have appeared while the create request was running.
+            release=$(view_release)
+          fi
+
+          existing=$(mktemp -d)
+          trap 'rm -rf "$existing"' EXIT
+          patterns=()
+          present=()
+          missing=()
+          for asset in "${assets[@]}"; do
+            if jq -e --arg name "$asset" 'any(.assets[]; .name == $name)' <<< "$release" >/dev/null; then
+              patterns+=(--pattern "$asset")
+              present+=("$asset")
+            else
+              missing+=("$asset")
+            fi
+          done
+          draft=$(jq -r .isDraft <<< "$release")
+          if [[ "$draft" == false && ${#missing[@]} -gt 0 ]]; then
+            printf 'Published release is missing %s\n' "${missing[@]}" >&2
+            exit 1
+          fi
+          if (( ${#patterns[@]} )); then
+            gh release download "$GITHUB_REF_NAME" --dir "$existing" "${patterns[@]}"
+          fi
+          if (( ${#missing[@]} )); then
+            # Resume a partial draft only when its existing files match the tested set.
+            for asset in "${present[@]}"; do
+              cmp -- "$asset" "$existing/$asset"
+            done
+            gh release upload "$GITHUB_REF_NAME" "${missing[@]}"
+          else
+            # Fresh builds can differ byte for byte. Check the assets already uploaded.
+            (cd "$existing" && sha256sum "${desktop[@]}" | diff -u desktop.sha256 -)
+          fi
+          if [[ "$draft" == true ]]; then
+            gh release edit "$GITHUB_REF_NAME" --draft=false --latest=false
+          else
+            echo "Verified the existing release for $GITHUB_REF_NAME."
+          fi

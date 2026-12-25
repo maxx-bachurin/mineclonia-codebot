@@ -82,7 +82,9 @@ and `desktop.sha256` in a separate release.
 It uses the built-in GitHub token. No personal token is required.
 
 If a test runner fails temporarily, rerun the failed jobs on GitHub.
-Check for a draft if an upload was interrupted. For a change to the
+On retry, desktop publishing verifies an existing release against its
+published checksums. It can also finish an interrupted draft when the
+files already uploaded match the tested artifacts. For a change to the
 tagged files, use a new version. Never move a published tag.
 
 ## Add a language
