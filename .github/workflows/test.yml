@@ -126,14 +126,14 @@ jobs:
             mingw-w64-clang-x86_64-freetype
             mingw-w64-clang-x86_64-libogg
             mingw-w64-clang-x86_64-libvorbis
-            mingw-w64-clang-x86_64-sqlite3
+            mingw-w64-clang-x86_64-sqlite
             mingw-w64-clang-x86_64-openal
             mingw-w64-clang-x86_64-zstd
-            mingw-w64-clang-x86_64-gettext
+            mingw-w64-clang-x86_64-gettext-tools
             mingw-w64-clang-x86_64-zlib
             mingw-w64-clang-x86_64-luajit
-            mingw-w64-clang-x86_64-SDL2
-            mingw-w64-clang-x86_64-SDL3
+            mingw-w64-clang-x86_64-sdl2-compat
+            mingw-w64-clang-x86_64-sdl3
             mingw-w64-clang-x86_64-libzip
       - name: Install macOS build dependencies
         if: runner.os == 'macOS'
