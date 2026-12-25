@@ -143,12 +143,25 @@ jobs:
           brew install cmake ninja pkg-config freetype gettext gmp jpeg-turbo libogg libpng libvorbis luajit zstd sdl2-compat sdl3 libzip zlib
       - name: Build and test the patched Windows client
         if: runner.os == 'Windows'
+        id: windows-build
         shell: msys2 {0}
-        run: bash tests/build_desktop.sh windows-x64 dist
+        run: |
+          set -o pipefail
+          bash tests/build_desktop.sh windows-x64 dist 2>&1 | tee desktop-build.log
       - name: Build and test the patched macOS client
         if: runner.os == 'macOS'
+        id: macos-build
         shell: bash
-        run: bash tests/build_desktop.sh macos-arm64 dist
+        run: bash tests/build_desktop.sh macos-arm64 dist 2>&1 | tee desktop-build.log
+      - name: Report the desktop build failure
+        if: failure() && (steps.windows-build.outcome == 'failure' || steps.macos-build.outcome == 'failure')
+        shell: bash
+        run: |
+          details=$(tail -25 desktop-build.log)
+          details=${details//%/%25}
+          details=${details//$'\r'/%0D}
+          details=${details//$'\n'/%0A}
+          printf '::error title=Desktop build failed::%s\n' "$details"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: luanti-codebot-${{ matrix.platform }}
